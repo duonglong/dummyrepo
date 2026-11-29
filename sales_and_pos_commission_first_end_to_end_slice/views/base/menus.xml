@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_incentive_root" name="Incentives" sequence="45"
+        groups="group_incentive_cashier,group_incentive_sales_rep,group_incentive_supervisor,group_incentive_sales_manager,group_incentive_admin,group_incentive_reviewer,group_incentive_executive,group_incentive_detail_viewer"/>
+
+    <menuitem id="menu_incentive_my" name="My Incentives" parent="menu_incentive_root" sequence="10"
+        groups="group_incentive_cashier,group_incentive_sales_rep"/>
+    <menuitem id="menu_incentive_operations" name="Operations" parent="menu_incentive_root" sequence="20"
+        groups="group_incentive_supervisor,group_incentive_sales_manager,group_incentive_admin,group_incentive_reviewer,group_incentive_detail_viewer"/>
+    <menuitem id="menu_incentive_close" name="Close and Pay" parent="menu_incentive_root" sequence="30"
+        groups="group_incentive_admin,group_incentive_reviewer"/>
+    <menuitem id="menu_incentive_config" name="Configuration" parent="menu_incentive_root" sequence="90"
+        groups="group_incentive_admin,group_incentive_reviewer"/>
+
+    <menuitem id="menu_incentive_reason_code" name="Reason Codes" parent="menu_incentive_config" sequence="10"
+        action="incentive_reason_code_action"/>
+    <menuitem id="menu_incentive_attribution_role" name="Roles" parent="menu_incentive_config" sequence="20"
+        action="incentive_attribution_role_action"/>
+    <menuitem id="menu_incentive_audit_event" name="Audit Log" parent="menu_incentive_config" sequence="30"
+        action="incentive_audit_event_action"/>
+</odoo>

@@ -1,0 +1,19 @@
+id,name,model_id,group_id/id,operation,domain
+access_incentive_audit_event_admin,incentive.audit.event admin read,incentive.audit.event,group_incentive_admin,r,"[('company_id', 'in', company_ids)]"
+access_incentive_audit_event_reviewer,incentive.audit.event reviewer read,incentive.audit.event,group_incentive_reviewer,r,"[('company_id', 'in', company_ids)]"
+access_incentive_reason_code_cashier,incentive.reason.code cashier read,incentive.reason.code,group_incentive_cashier,r,
+access_incentive_reason_code_sales_rep,incentive.reason.code sales_rep read,incentive.reason.code,group_incentive_sales_rep,r,
+access_incentive_reason_code_supervisor,incentive.reason.code supervisor read,incentive.reason.code,group_incentive_supervisor,r,
+access_incentive_reason_code_sales_manager,incentive.reason.code sales_manager read,incentive.reason.code,group_incentive_sales_manager,r,
+access_incentive_reason_code_admin,incentive.reason.code admin read,incentive.reason.code,group_incentive_admin,r,
+access_incentive_reason_code_reviewer,incentive.reason.code reviewer read,incentive.reason.code,group_incentive_reviewer,r,
+access_incentive_reason_code_executive,incentive.reason.code executive read,incentive.reason.code,group_incentive_executive,r,
+access_incentive_reason_code_detail_viewer,incentive.reason.code detail_viewer read,incentive.reason.code,group_incentive_detail_viewer,r,
+access_incentive_attribution_role_cashier,incentive.attribution.role cashier read,incentive.attribution.role,group_incentive_cashier,r,
+access_incentive_attribution_role_sales_rep,incentive.attribution.role sales_rep read,incentive.attribution.role,group_incentive_sales_rep,r,
+access_incentive_attribution_role_supervisor,incentive.attribution.role supervisor read,incentive.attribution.role,group_incentive_supervisor,r,
+access_incentive_attribution_role_sales_manager,incentive.attribution.role sales_manager read,incentive.attribution.role,group_incentive_sales_manager,r,
+access_incentive_attribution_role_admin,incentive.attribution.role admin read,incentive.attribution.role,group_incentive_admin,r,
+access_incentive_attribution_role_reviewer,incentive.attribution.role reviewer read,incentive.attribution.role,group_incentive_reviewer,r,
+access_incentive_attribution_role_executive,incentive.attribution.role executive read,incentive.attribution.role,group_incentive_executive,r,
+access_incentive_attribution_role_detail_viewer,incentive.attribution.role detail_viewer read,incentive.attribution.role,group_incentive_detail_viewer,r,

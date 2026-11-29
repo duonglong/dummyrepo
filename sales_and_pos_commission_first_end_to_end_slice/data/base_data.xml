@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="role_originator" model="incentive.attribution.role">
+            <field name="code">originator</field>
+            <field name="name">Originator</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="role_deal_owner" model="incentive.attribution.role">
+            <field name="code">deal_owner</field>
+            <field name="name">Deal Owner</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="role_closer" model="incentive.attribution.role">
+            <field name="code">closer</field>
+            <field name="name">Closer</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="role_pos_cashier" model="incentive.attribution.role">
+            <field name="code">pos_cashier</field>
+            <field name="name">POS Cashier</field>
+            <field name="sequence">40</field>
+        </record>
+        <record id="role_assisted_by" model="incentive.attribution.role">
+            <field name="code">assisted_by</field>
+            <field name="name">Assisted By</field>
+            <field name="sequence">50</field>
+        </record>
+        <record id="role_store_team" model="incentive.attribution.role">
+            <field name="code">store_team</field>
+            <field name="name">Store or Team</field>
+            <field name="sequence">60</field>
+        </record>
+        <record id="role_manager" model="incentive.attribution.role">
+            <field name="code">manager</field>
+            <field name="name">Manager</field>
+            <field name="sequence">70</field>
+        </record>
+        <record id="reason_manual_recognition" model="incentive.reason.code">
+            <field name="code">MANUAL_RECOGNITION</field>
+            <field name="name">Manual recognition</field>
+            <field name="is_automatic" eval="False"/>
+            <field name="finance_only" eval="False"/>
+        </record>
+        <record id="reason_plan_correction" model="incentive.reason.code">
+            <field name="code">PLAN_CORRECTION</field>
+            <field name="name">Plan correction</field>
+            <field name="is_automatic" eval="False"/>
+            <field name="finance_only" eval="False"/>
+        </record>
+        <record id="reason_attribution_change" model="incentive.reason.code">
+            <field name="code">ATTRIBUTION_CHANGE</field>
+            <field name="name">Attribution change</field>
+            <field name="is_automatic" eval="False"/>
+            <field name="finance_only" eval="False"/>
+        </record>
+        <record id="reason_data_correction" model="incentive.reason.code">
+            <field name="code">DATA_CORRECTION</field>
+            <field name="name">Data correction</field>
+            <field name="is_automatic" eval="False"/>
+            <field name="finance_only" eval="False"/>
+        </record>
+        <record id="reason_return_reversal" model="incentive.reason.code">
+            <field name="code">RETURN_REVERSAL</field>
+            <field name="name">Return reversal</field>
+            <field name="is_automatic" eval="True"/>
+            <field name="finance_only" eval="False"/>
+        </record>
+        <record id="reason_payment_reversal" model="incentive.reason.code">
+            <field name="code">PAYMENT_REVERSAL</field>
+            <field name="name">Payment reversal</field>
+            <field name="is_automatic" eval="True"/>
+            <field name="finance_only" eval="False"/>
+        </record>
+        <record id="reason_write_off" model="incentive.reason.code">
+            <field name="code">WRITE_OFF</field>
+            <field name="name">Write-off</field>
+            <field name="is_automatic" eval="False"/>
+            <field name="finance_only" eval="True"/>
+        </record>
+    </data>
+</odoo>
