@@ -5,3 +5,8 @@ from . import test_mixins
 from . import test_analysis_acceptance
 from . import test_cost_report_acceptance
 from . import test_attainment_acceptance
+from . import test_buckets
+from . import test_labels
+from . import test_drilldown
+from . import test_currency
+from . import test_access_analysis

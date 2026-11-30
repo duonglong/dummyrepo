@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="incentive_analysis_view_search" model="ir.ui.view">
+        <field name="name">incentive.analysis.search</field>
+        <field name="model">incentive.analysis</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="employee_id"/>
+                <field name="period_id"/>
+                <field name="pos_config_id"/>
+                <field name="team_id"/>
+                <field name="plan_id"/>
+                <field name="rule_id"/>
+                <field name="product_id"/>
+                <field name="basis_label"/>
+                <filter name="last_3_periods" string="Last 3 periods"
+                        domain="[('date', '&gt;=', (context_today() + relativedelta(day=1, months=-2)).strftime('%Y-%m-%d'))]"/>
+                <separator/>
+                <filter name="kind_earning" string="Earnings" domain="[('row_kind', '=', 'earning')]"/>
+                <filter name="kind_adjustment" string="Adjustments" domain="[('row_kind', '=', 'adjustment')]"/>
+                <filter name="kind_estimate" string="Estimates" domain="[('row_kind', '=', 'estimate')]"/>
+                <filter name="kind_credit" string="Credits" domain="[('row_kind', '=', 'credit')]"/>
+                <group>
+                    <filter name="group_period" string="Period" context="{'group_by': 'period_id'}"/>
+                    <filter name="group_employee" string="Employee" context="{'group_by': 'employee_id'}"/>
+                    <filter name="group_store" string="Store" context="{'group_by': 'pos_config_id'}"/>
+                    <filter name="group_team" string="Sales Team" context="{'group_by': 'team_id'}"/>
+                    <filter name="group_role" string="Role" context="{'group_by': 'role_id'}"/>
+                    <filter name="group_plan" string="Plan" context="{'group_by': 'plan_id'}"/>
+                    <filter name="group_channel" string="Channel" context="{'group_by': 'channel'}"/>
+                    <filter name="group_category" string="Category" context="{'group_by': 'product_categ_id'}"/>
+                    <filter name="group_kind" string="Kind" context="{'group_by': 'row_kind'}"/>
+                    <filter name="group_basis" string="Basis" context="{'group_by': 'basis_label'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="incentive_analysis_view_list" model="ir.ui.view">
+        <field name="name">incentive.analysis.list</field>
+        <field name="model">incentive.analysis</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" import="0">
+                <field name="date"/>
+                <field name="row_kind"/>
+                <field name="employee_id"/>
+                <field name="period_id"/>
+                <field name="pos_config_id" optional="show"/>
+                <field name="plan_id" optional="hide"/>
+                <field name="basis_label" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="company_currency_id" column_invisible="1"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="amount" optional="hide"/>
+                <field name="amount_estimated" sum="Total" optional="show"/>
+                <field name="amount_pending" sum="Total" optional="hide"/>
+                <field name="amount_earned" sum="Total" optional="show"/>
+                <field name="amount_held" sum="Total" optional="hide"/>
+                <field name="amount_approved" sum="Total" optional="show"/>
+                <field name="amount_exported" sum="Total" optional="show"/>
+                <field name="amount_reconciled" sum="Total" optional="hide"/>
+                <field name="credited_sales" sum="Total" optional="show"/>
+                <field name="credited_margin" sum="Total" optional="hide"/>
+                <field name="collected_cash" sum="Total" optional="hide"/>
+                <button name="action_open_source" type="object" string="Open source"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="incentive_analysis_view_pivot" model="ir.ui.view">
+        <field name="name">incentive.analysis.pivot</field>
+        <field name="model">incentive.analysis</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="period_id" type="row"/>
+                <field name="amount_estimated" type="measure"/>
+                <field name="amount_earned" type="measure"/>
+                <field name="amount_approved" type="measure"/>
+                <field name="amount_exported" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="incentive_analysis_view_graph" model="ir.ui.view">
+        <field name="name">incentive.analysis.graph</field>
+        <field name="model">incentive.analysis</field>
+        <field name="arch" type="xml">
+            <graph type="bar">
+                <field name="period_id"/>
+                <field name="amount_earned" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="incentive_analysis_action" model="ir.actions.act_window">
+        <field name="name">Incentive Analysis</field>
+        <field name="res_model">incentive.analysis</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="context">{'search_default_last_3_periods': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No incentive rows yet</p>
+            <p>Rows come from the earnings, approved adjustments, quotation estimates and credits of the incentive app.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_incentive_analysis_rows" name="Incentive Analysis"
+              parent="menu_incentive_analysis" action="incentive_analysis_action" sequence="10"
+              groups="sales_and_pos_commission_first_end_to_end_slice.group_incentive_cashier,sales_and_pos_commission_first_end_to_end_slice.group_incentive_sales_rep,sales_and_pos_commission_first_end_to_end_slice.group_incentive_supervisor,sales_and_pos_commission_first_end_to_end_slice.group_incentive_sales_manager,sales_and_pos_commission_first_end_to_end_slice.group_incentive_admin,sales_and_pos_commission_first_end_to_end_slice.group_incentive_reviewer,sales_and_pos_commission_first_end_to_end_slice.group_incentive_detail_viewer"/>
+</odoo>

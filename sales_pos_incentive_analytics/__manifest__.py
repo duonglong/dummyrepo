@@ -7,6 +7,8 @@
     'depends': ['sales_and_pos_commission_first_end_to_end_slice'],
     'data': [
         'views/menus.xml',
+        'security/ir.access-analysis.csv',
+        'report/incentive_analysis_views.xml',
     ],
     'installable': True,
 }
