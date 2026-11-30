@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The main app publishes no top menu yet: this one stands in for its
+         "Incentives" menu and is re-parented once the main app names its id. -->
+    <menuitem id="menu_incentive_analytics_root" name="Incentives" sequence="50"
+              groups="base.group_user"/>
+    <menuitem id="menu_incentive_dashboards" name="Dashboards"
+              parent="menu_incentive_analytics_root" sequence="10"
+              groups="base.group_user"/>
+    <menuitem id="menu_incentive_analysis" name="Analysis"
+              parent="menu_incentive_analytics_root" sequence="20"
+              groups="base.group_user"/>
+</odoo>
