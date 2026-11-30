@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="privilege_incentives" model="res.groups.privilege">
+        <field name="name">Incentives</field>
+        <field name="sequence">40</field>
+        <field name="category_id" ref="base.module_category_sales"/>
+    </record>
+
+    <record id="group_incentive_cashier" model="res.groups">
+        <field name="name">Cashier / POS Staff</field>
+        <field name="sequence">10</field>
+        <field name="privilege_id" ref="privilege_incentives"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        <field name="comment">Reads their own targets, estimates, earnings, statements and disputes.</field>
+    </record>
+    <record id="group_incentive_sales_rep" model="res.groups">
+        <field name="name">Sales Representative</field>
+        <field name="sequence">20</field>
+        <field name="privilege_id" ref="privilege_incentives"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        <field name="comment">Reads their own targets, estimates, earnings, statements and disputes.</field>
+    </record>
+    <record id="group_incentive_supervisor" model="res.groups">
+        <field name="name">Store Supervisor</field>
+        <field name="sequence">30</field>
+        <field name="privilege_id" ref="privilege_incentives"/>
+        <field name="implied_ids" eval="[(4, ref('group_incentive_cashier'))]"/>
+        <field name="comment">Also reads the staff of the stores assigned to them.</field>
+    </record>
+    <record id="group_incentive_sales_manager" model="res.groups">
+        <field name="name">Sales Manager</field>
+        <field name="sequence">40</field>
+        <field name="privilege_id" ref="privilege_incentives"/>
+        <field name="implied_ids" eval="[(4, ref('group_incentive_sales_rep'))]"/>
+        <field name="comment">Also reads their team and approves what the team's employees earn.</field>
+    </record>
+    <record id="group_incentive_admin" model="res.groups">
+        <field name="name">Incentive Administrator</field>
+        <field name="sequence">50</field>
+        <field name="privilege_id" ref="privilege_incentives"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        <field name="comment">Designs plans and targets and runs the incentive operations.</field>
+    </record>
+    <record id="group_incentive_reviewer" model="res.groups">
+        <field name="name">Finance / HR Reviewer</field>
+        <field name="sequence">60</field>
+        <field name="privilege_id" ref="privilege_incentives"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        <field name="comment">Approves plan versions, adjustments, statements and period changes.</field>
+    </record>
+    <record id="group_incentive_executive" model="res.groups">
+        <field name="name">Executive Viewer</field>
+        <field name="sequence">70</field>
+        <field name="privilege_id" ref="privilege_incentives"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        <field name="comment">Reads company-level totals without names.</field>
+    </record>
+    <record id="group_incentive_detail_viewer" model="res.groups">
+        <field name="name">Compensation Detail Viewer</field>
+        <field name="sequence">80</field>
+        <field name="privilege_id" ref="privilege_incentives"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        <field name="comment">Reads the pay of every employee of the company.</field>
+    </record>
+</odoo>
