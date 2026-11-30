@@ -1,7 +1,7 @@
 from datetime import date
 
 from odoo import Command
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 from odoo.tests import tagged
 from odoo.tools import mute_logger
 
@@ -83,8 +83,31 @@ class TestContestModels(ContestCase):
              'award_type': 'badge', 'badge_name': 'Star'})
         new = contest.copy()
         self.assertEqual(new.state, 'draft')
+        self.assertEqual(len(new.milestone_ids), 1)
+        self.assertEqual(len(new.prize_ids), 1)
         self.assertEqual(new.prize_ids.milestone_id, new.milestone_ids)
         self.assertNotEqual(new.milestone_ids, milestone)
+
+    def test_prize_milestone_of_other_contest_refused(self):
+        """Requirements: FR-SAP2-0016. A prize cannot hang on a milestone of another contest."""
+        contest, other = self.make_contest(), self.make_contest()
+        milestone = self.env['incentive.contest.milestone'].create(
+            {'contest_id': other.id, 'threshold': 5, 'label': 'Five'})
+        with self.assertRaises(ValidationError):
+            self.env['incentive.contest.prize'].create(
+                {'contest_id': contest.id, 'basis': 'milestone', 'milestone_id': milestone.id,
+                 'award_type': 'badge', 'badge_name': 'Star'})
+
+    def test_unlink_draft_with_milestone_prize(self):
+        """Requirements: FR-SAP2-0023. An unused draft holding a milestone prize is deleted."""
+        contest = self.make_contest()
+        milestone = self.env['incentive.contest.milestone'].create(
+            {'contest_id': contest.id, 'threshold': 10, 'label': 'Ten'})
+        prize = self.env['incentive.contest.prize'].create(
+            {'contest_id': contest.id, 'basis': 'milestone', 'milestone_id': milestone.id,
+             'award_type': 'badge', 'badge_name': 'Star'})
+        contest.unlink()
+        self.assertFalse(prize.exists() or milestone.exists())
 
     def test_unlink_refusal_names_archive_or_cancel(self):
         """Requirements: FR-SAP2-0023. Deleting a used contest offers archive or cancel."""

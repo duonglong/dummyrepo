@@ -1,4 +1,5 @@
-from odoo import api, fields, models
+from odoo import _, api, fields, models
+from odoo.exceptions import ValidationError
 
 AWARD_TYPES = [
     ('points', 'Points'),
@@ -20,7 +21,9 @@ class IncentiveContestPrize(models.Model):
     basis = fields.Selection([('rank', 'Rank range'), ('milestone', 'Milestone')], required=True, default='rank')
     rank_from = fields.Integer()
     rank_to = fields.Integer()
-    milestone_id = fields.Many2one('incentive.contest.milestone', ondelete='restrict')
+    milestone_id = fields.Many2one(
+        'incentive.contest.milestone', ondelete='restrict', check_company=True,
+        domain="[('contest_id', '=', contest_id)]")
     award_type = fields.Selection(AWARD_TYPES, required=True)
     amount = fields.Monetary(currency_field='currency_id')
     cost_value = fields.Monetary(currency_field='currency_id')
@@ -49,6 +52,12 @@ class IncentiveContestPrize(models.Model):
     _non_cash_needs_cost = models.Constraint(
         "CHECK (award_type != 'non_cash' OR COALESCE(cost_value, 0) >= 0)",
         'A non-cash prize needs a cost value of zero or more.')
+
+    @api.constrains('milestone_id', 'contest_id')
+    def _check_milestone_contest(self) -> None:
+        """Requirements: FR-SAP2-0016. A milestone prize hangs on a milestone of its own contest."""
+        if self.filtered(lambda p: p.milestone_id and p.milestone_id.contest_id != p.contest_id):
+            raise ValidationError(_('The milestone of a prize must belong to the prize\'s contest.'))
 
     @api.depends('basis', 'rank_from', 'rank_to')
     def _compute_rank_count(self) -> None:

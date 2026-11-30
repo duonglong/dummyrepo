@@ -11,7 +11,7 @@ class IncentiveEarningAdjustment(models.Model):
     """
     _name = 'incentive.earning.adjustment'
     _inherit = ['incentive.earning.adjustment'] if main_app_defines('incentive.earning.adjustment') else []
-    _description = 'Incentive earning adjustment'
+    _description = None if main_app_defines('incentive.earning.adjustment') else 'Incentive earning adjustment'
 
     contest_award_id = fields.Many2one(
         'incentive.contest.award', string='Contest award', ondelete='restrict', index='btree_not_null',

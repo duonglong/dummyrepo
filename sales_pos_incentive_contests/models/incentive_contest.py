@@ -122,8 +122,10 @@ class IncentiveContest(models.Model):
     cancel_reason = fields.Text(copy=False)
     cancelled_by_id = fields.Many2one('res.users', copy=False, ondelete='restrict')
 
-    milestone_ids = fields.One2many('incentive.contest.milestone', 'contest_id', string='Milestones')
-    prize_ids = fields.One2many('incentive.contest.prize', 'contest_id', string='Prizes')
+    milestone_ids = fields.One2many(
+        'incentive.contest.milestone', 'contest_id', string='Milestones', copy=True)
+    prize_ids = fields.One2many(
+        'incentive.contest.prize', 'contest_id', string='Prizes', copy=False)
     participant_ids = fields.One2many(
         'incentive.contest.participant', 'contest_id', string='Participants', copy=False)
     entry_ids = fields.One2many('incentive.contest.entry', 'contest_id', string='Excluded sales', copy=False)
@@ -140,7 +142,7 @@ class IncentiveContest(models.Model):
     @api.constrains('date_start', 'date_end')
     def _check_dates(self) -> None:
         """Requirements: FR-SAP2-0001. The end date cannot be before the start date."""
-        for contest in self.filtered(lambda c: c.date_start and c.date_end and c.date_end < c.date_start):
+        if self.filtered(lambda c: c.date_start and c.date_end and c.date_end < c.date_start):
             raise ValidationError(_('The end date cannot be before the start date.'))
 
     @api.constrains('tie_break', 'secondary_measure', 'kind', 'overlay_mode')
@@ -175,12 +177,19 @@ class IncentiveContest(models.Model):
             contest.max_rank_prize_cost = sum(p.cost * p.rank_count for p in rank_prizes)
 
     def copy(self, default=None):
-        """Requirements: FR-SAP2-0023. A copy is a draft; its prizes follow the copied milestones."""
+        """Requirements: FR-SAP2-0023. A copy is a draft that keeps the milestones and prizes.
+
+        The prizes are copied here, not by the field, so that a milestone prize points at the copied
+        milestone of the new contest and never at the original one.
+        """
         new_contests = super().copy(default)
-        for new in new_contests:
+        prize_vals = []
+        for old, new in zip(self, new_contests):
             new_by_threshold = {m.threshold: m for m in new.milestone_ids}
-            for prize in new.prize_ids.filtered('milestone_id'):
-                prize.milestone_id = new_by_threshold[prize.milestone_id.threshold]
+            for prize in old.prize_ids:
+                milestone = new_by_threshold.get(prize.milestone_id.threshold)
+                prize_vals += prize.copy_data({'contest_id': new.id, 'milestone_id': milestone.id})
+        self.env['incentive.contest.prize'].create(prize_vals)
         return new_contests
 
     def unlink(self):
