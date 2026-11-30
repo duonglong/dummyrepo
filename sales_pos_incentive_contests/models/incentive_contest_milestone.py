@@ -1,4 +1,5 @@
-from odoo import fields, models
+from odoo import _, api, fields, models
+from odoo.exceptions import ValidationError
 
 
 class IncentiveContestMilestone(models.Model):
@@ -20,3 +21,10 @@ class IncentiveContestMilestone(models.Model):
         'CHECK (threshold > 0)', 'The milestone threshold must be greater than zero.')
     _contest_threshold_uniq = models.Constraint(
         'UNIQUE (contest_id, threshold)', 'A contest cannot have two milestones with the same threshold.')
+
+    @api.constrains('contest_id')
+    def _check_prizes_contest(self) -> None:
+        """Requirements: FR-SAP2-0016. A milestone cannot move away from the contest of its prizes."""
+        prizes = self.env['incentive.contest.prize'].search([('milestone_id', 'in', self.ids)])
+        if prizes.filtered(lambda p: p.contest_id != p.milestone_id.contest_id):
+            raise ValidationError(_('A milestone cannot move to another contest while its prizes belong to this one.'))

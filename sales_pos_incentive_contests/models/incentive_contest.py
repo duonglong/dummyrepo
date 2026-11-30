@@ -176,7 +176,7 @@ class IncentiveContest(models.Model):
             rank_prizes = contest.prize_ids.filtered(lambda p: p.basis == 'rank')
             contest.max_rank_prize_cost = sum(p.cost * p.rank_count for p in rank_prizes)
 
-    def copy(self, default=None):
+    def copy(self, default: dict | None = None) -> 'IncentiveContest':
         """Requirements: FR-SAP2-0023. A copy is a draft that keeps the milestones and prizes.
 
         The prizes are copied here, not by the field, so that a milestone prize points at the copied
@@ -187,8 +187,10 @@ class IncentiveContest(models.Model):
         for old, new in zip(self, new_contests):
             new_by_threshold = {m.threshold: m for m in new.milestone_ids}
             for prize in old.prize_ids:
-                milestone = new_by_threshold.get(prize.milestone_id.threshold)
-                prize_vals += prize.copy_data({'contest_id': new.id, 'milestone_id': milestone.id})
+                vals = {'contest_id': new.id}
+                if prize.milestone_id:
+                    vals['milestone_id'] = new_by_threshold[prize.milestone_id.threshold].id
+                prize_vals += prize.copy_data(vals)
         self.env['incentive.contest.prize'].create(prize_vals)
         return new_contests
 

@@ -88,6 +88,36 @@ class TestContestModels(ContestCase):
         self.assertEqual(new.prize_ids.milestone_id, new.milestone_ids)
         self.assertNotEqual(new.milestone_ids, milestone)
 
+    def test_copy_keeps_rank_prizes(self):
+        """Requirements: FR-SAP2-0016. SC-SAP2-0016-1 table (rank and milestone prizes) is duplicated."""
+        contest = self.make_contest()
+        milestone = self.env['incentive.contest.milestone'].create(
+            {'contest_id': contest.id, 'threshold': 10, 'label': 'Ten'})
+        Prize = self.env['incentive.contest.prize']
+        Prize.create([
+            {'contest_id': contest.id, 'basis': 'rank', 'rank_from': 1, 'rank_to': 1,
+             'award_type': 'cash', 'amount': 200.0},
+            {'contest_id': contest.id, 'basis': 'rank', 'rank_from': 2, 'rank_to': 3,
+             'award_type': 'non_cash', 'cost_value': 50.0},
+            {'contest_id': contest.id, 'basis': 'milestone', 'milestone_id': milestone.id,
+             'award_type': 'badge', 'badge_name': 'Phone star'},
+        ])
+        new = contest.copy()
+        self.assertEqual(len(new.prize_ids), 3)
+        self.assertEqual(new.max_rank_prize_cost, 300.0)
+        self.assertEqual(new.prize_ids.filtered(lambda p: p.basis == 'milestone').milestone_id, new.milestone_ids)
+
+    def test_milestone_cannot_move_from_its_prize(self):
+        """Requirements: FR-SAP2-0016. Moving a milestone to another contest is refused while a prize hangs on it."""
+        contest, other = self.make_contest(), self.make_contest()
+        milestone = self.env['incentive.contest.milestone'].create(
+            {'contest_id': contest.id, 'threshold': 5, 'label': 'Five'})
+        self.env['incentive.contest.prize'].create(
+            {'contest_id': contest.id, 'basis': 'milestone', 'milestone_id': milestone.id,
+             'award_type': 'badge', 'badge_name': 'Star'})
+        with self.assertRaises(ValidationError):
+            milestone.contest_id = other
+
     def test_prize_milestone_of_other_contest_refused(self):
         """Requirements: FR-SAP2-0016. A prize cannot hang on a milestone of another contest."""
         contest, other = self.make_contest(), self.make_contest()
