@@ -1,4 +1,7 @@
+from psycopg2 import IntegrityError
+
 from odoo import Command
+from odoo.tools import mute_logger
 from odoo.tests import tagged
 
 from ..common import GROUPS, M, IncentiveCommon
@@ -19,6 +22,9 @@ class TestGroups(IncentiveCommon):
         before = events.search_count([('res_id', '=', user.id), ('action', '=', 'access_group_changed')])
         user.write({'group_ids': [Command.link(self.env.ref('%s.group_incentive_detail_viewer' % M).id)]})
         self.assertEqual(events.search_count([('res_id', '=', user.id), ('action', '=', 'access_group_changed')]), before + 1)
+        last = events.search([('res_id', '=', user.id), ('action', '=', 'access_group_changed')], order='id desc', limit=1)
+        self.assertEqual((last.user_id, last.old_values, last.new_values), (
+            self.env.user, ['Executive Viewer'], ['Compensation Detail Viewer', 'Executive Viewer']))
 
     def test_group_membership_change_from_group_side_is_audited(self):
         """Adding and removing a user in the group form's Users tab is audited like a user-side change."""
@@ -44,6 +50,6 @@ class TestGroups(IncentiveCommon):
         self.assertEqual(events.search_count([('res_id', '=', user.id)]), before)
 
     def test_one_login_per_employee(self):
-        with self.assertRaises(Exception), self.cr.savepoint():
+        with self.assertRaises(IntegrityError), self.cr.savepoint(), mute_logger('odoo.sql_db'):
             self.users['admin'].incentive_employee_id = self.emp_staff
             self.env.flush_all()

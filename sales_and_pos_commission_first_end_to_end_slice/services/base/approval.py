@@ -15,7 +15,7 @@ APPROVAL_RIGHTS = {
 }
 
 
-def check_can_approve(record, user, kind):
+def check_can_approve(record: "models.BaseModel", user: "res.users", kind: str) -> None:
     """Refuse the approval of ``record`` by ``user`` unless the role and the separation of duties allow it.
 
     Requirements: FR-SAP-0065, BR-SAP-0004
