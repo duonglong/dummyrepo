@@ -1,3 +1,4 @@
+from odoo import fields
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import tagged
 from odoo.tools import SQL
@@ -13,18 +14,23 @@ class _StubTable:
     def __getitem__(self, name):
         return SQL("v.%s", SQL.identifier(name))
 
+    def __init__(self, model=None):
+        self._model = model
+
+    def _with_model(self, model):
+        return self
+
 
 @tagged('post_install', '-at_install')
 class TestMixins(AnalyticsCase):
 
     def _convert(self, amount, currency, company, day):
         query = SQL(
-            "%(with)s SELECT %(value)s FROM (SELECT %(amount)s::numeric AS amount, %(currency)s AS currency_id, "
+            "SELECT %(value)s FROM (SELECT %(amount)s::numeric AS amount, %(currency)s AS currency_id, "
             "%(company)s AS company_id, %(day)s::date AS day) v %(joins)s",
             **{
-                'with': sql_services.with_rates(),
                 'amount': amount, 'currency': currency.id, 'company': company.id, 'day': day,
-                'value': sql_services.to_company(SQL("v.amount"), SQL("v.currency_id"), SQL("v.company_id"), SQL("v.day")),
+                'value': sql_services.to_company(SQL("v.amount")),
                 'joins': sql_services.rate_joins(SQL("v.currency_id"), SQL("v.company_id"), SQL("v.day")),
             })
         self.env.cr.execute(query)
@@ -40,6 +46,30 @@ class TestMixins(AnalyticsCase):
         self.assertEqual(usd + eur, 158.70)
         self.assertEqual(self._convert(100, self.usd, self.company_eu, '2026-11-30'), 125.00)
         self.assertEqual(self._convert(100, self.usd, self.company_us, '2026-12-02'), 100.00)
+
+    def _native(self, amount, currency, company, day):
+        day = fields.Date.to_date(day)
+        return float(currency._convert(amount, company.currency_id, company.root_id, day))
+
+    def test_to_company_follows_native_lookup(self):
+        """Requirements: FR-SAP3-0018. The SQL rate equals res.currency._convert for a branch company,
+        a company whose own rates start after the shared ones, and a rate's own day."""
+        branch = self.env['res.company'].create({
+            'name': 'Analytics EU branch', 'currency_id': self.eur.id, 'parent_id': self.company_eu.id})
+        late = self.env['res.company'].create({'name': 'Analytics late', 'currency_id': self.eur.id})
+        Rate = self.env['res.currency.rate']
+        Rate.create({'currency_id': self.usd.id, 'company_id': False, 'name': '2026-02-01', 'rate': 0.5})
+        Rate.create({'currency_id': self.usd.id, 'company_id': late.id, 'name': '2026-06-01', 'rate': 0.7})
+        Rate.create({'currency_id': self.eur.id, 'company_id': late.id, 'name': '2026-06-01', 'rate': 1.0})
+        cases = (
+            (branch, '2026-12-02'), (branch, '2026-11-30'), (branch, '2026-12-01'),
+            (self.company_eu, '2026-12-01'), (self.company_eu, '2026-01-01'),
+            (late, '2026-01-15'), (late, '2026-03-01'), (late, '2026-06-01'), (late, '2026-06-02'),
+        )
+        for company, day in cases:
+            self.assertEqual(
+                self._convert(100, self.usd, company, day), self._native(100, self.usd, company, day),
+                (company.name, day))
 
     def test_bucket_case(self):
         """Requirements: BR-SAP3-0002. Each amount lands in exactly one bucket column."""
@@ -70,6 +100,16 @@ class TestMixins(AnalyticsCase):
         self.assertIsNone(self._ratio('cost_to_sales', 1500, 0))
         self.assertEqual(self._ratio('cost_to_sales', 1500, 50000), 3.00)
         self.assertEqual(self._ratio('cost_to_margin', 1500, 20000), 7.50)
+
+    def test_ratio_native_checks(self):
+        """Requirements: FR-SAP3-0011. Another aggregate of a ratio field stays native; an unknown field is refused."""
+        model = self.env['incentive.ratio.mixin']
+        table = _StubTable(model)
+        native = model._read_group_select(table, 'cost_to_sales:max')
+        self.assertIn('MAX', str(native).upper())
+        self.assertNotIn('NULLIF', str(native).upper())
+        with self.assertRaises(ValueError):
+            model._read_group_select(table, 'unknown_field:sum')
 
     def test_export_guard(self):
         """Requirements: FR-SAP3-0019, BR-SAP3-0004. Only ADM, FIN and DET export; MGR is refused."""

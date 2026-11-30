@@ -5,14 +5,18 @@ its denominator, never a sum or an average of row ratios (FR-SAP3-0011).
 """
 from collections.abc import Callable
 
-from odoo import models
+from odoo import fields, models
 from odoo.orm.models import parse_read_group_spec
+from odoo.orm.query import TableSQL
 from odoo.tools import SQL
 
-PERCENT = 100
+RATIO_OPERANDS: dict[str, tuple[str, str]] = {
+    'cost_to_sales': ('amount_cost', 'credited_sales'),
+    'cost_to_margin': ('amount_cost', 'credited_margin'),
+}
 
 
-def ratio_sql(table, numerator: str, denominator: str, factor: int = PERCENT) -> SQL:
+def ratio_sql(table: TableSQL, numerator: str, denominator: str, factor: int = 100) -> SQL:
     """Return SUM(numerator) / NULLIF(SUM(denominator), 0) * factor: NULL when the denominator sums to 0.
 
     Requirements: FR-SAP3-0011
@@ -23,9 +27,9 @@ def ratio_sql(table, numerator: str, denominator: str, factor: int = PERCENT) ->
     )
 
 
-RATIO_SQL: dict[str, Callable] = {
-    'cost_to_sales': lambda table: ratio_sql(table, 'amount_cost', 'credited_sales'),
-    'cost_to_margin': lambda table: ratio_sql(table, 'amount_cost', 'credited_margin'),
+RATIO_SQL: dict[str, Callable[[TableSQL], SQL]] = {
+    name: (lambda table, operands=operands: ratio_sql(table, *operands))
+    for name, operands in RATIO_OPERANDS.items()
 }
 
 
@@ -33,15 +37,23 @@ class IncentiveRatioMixin(models.AbstractModel):
     _name = 'incentive.ratio.mixin'
     _description = 'Ratio of sums aggregate'
 
-    def _read_group_select(self, table, aggregate_spec):
-        """Return the ratio-of-sums SQL for a ratio field, the native aggregate for any other.
+    amount_cost = fields.Float(readonly=True)
+    credited_sales = fields.Float(readonly=True)
+    credited_margin = fields.Float(readonly=True)
+    cost_to_sales = fields.Float(readonly=True, aggregator='sum')
+    cost_to_margin = fields.Float(readonly=True, aggregator='sum')
+
+    def _read_group_select(self, table: TableSQL, aggregate_spec: str) -> SQL:
+        """Return the ratio-of-sums SQL for the sum of a ratio field, the native aggregate for any other.
+
+        The ratio field and its two operands must be readable by the user.
 
         Requirements: FR-SAP3-0011
         """
         if aggregate_spec != '__count':
-            fname = parse_read_group_spec(aggregate_spec)[0]
-            if fname in RATIO_SQL:
-                if fname in self._fields:
-                    self._check_field_access(self._fields[fname], 'read')
+            fname, property_name, func = parse_read_group_spec(aggregate_spec)
+            if fname in RATIO_SQL and fname in self._fields and func == 'sum' and not property_name:
+                for name in (fname, *RATIO_OPERANDS[fname]):
+                    self.check_field_access(self._fields[name], 'read')
                 return RATIO_SQL[fname](table)
         return super()._read_group_select(table, aggregate_spec)
