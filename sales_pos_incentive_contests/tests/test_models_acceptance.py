@@ -204,9 +204,11 @@ class TestContestModelsAcceptance(TransactionCase):
     def test_other_company_link_refused(self):
         """Requirements: FR-SAP2-0025. A link to a record of another company is refused."""
         contest = self._contest()
-        foreign = self.env['pos.config'].create({'name': 'Elsewhere', 'company_id': self.company_b.id})
+        # A pos.config of company B cannot be created from company A (native POS
+        # refuses), so a crm.team of company B stands for the foreign record.
+        foreign = self.env['crm.team'].create({'name': 'Elsewhere', 'company_id': self.company_b.id})
         with self.assertRaises((UserError, ValidationError, AccessError)):
-            contest.write({'pos_config_ids': [Command.link(foreign.id)]})
+            contest.write({'team_ids': [Command.link(foreign.id)]})
 
     def test_extensions_of_main_app(self):
         """Requirements: FR-SAP2-0016. Adjustment link and the seven audit actions exist."""
