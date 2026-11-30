@@ -12,9 +12,9 @@ class IncentiveRefusal(UserError):
         self.code = code
 
 
-class CalcError(UserError):
+class CalcError(ValueError):
     """The calculation could not produce a result from its inputs."""
 
 
-class SplitError(UserError):
+class SplitError(ValueError):
     """A credit split breaks the plan's cap or allowed roles."""

@@ -50,3 +50,35 @@ class ResUsers(models.Model):
                 if names != before[user_id]:
                     audit.log(self.env, 'access_group_changed', self.browse(user_id), old=before[user_id], new=names)
         return result
+
+
+class ResGroups(models.Model):
+    _inherit = 'res.groups'
+
+    def write(self, vals):
+        """Write groups and audit the Incentives group changes of the users added or removed.
+
+        The group form's Users tab changes membership without calling res.users.write.
+
+        Requirements: FR-SAP-0066
+        """
+        if 'user_ids' not in vals:
+            return super().write(vals)
+        incentive_groups = self.env.ref(INCENTIVE_PRIVILEGE_XMLID).group_ids
+        watched = self & incentive_groups
+        old_members = {group.id: set(group.user_ids.ids) for group in watched.sudo()}
+        result = super().write(vals)
+        added, removed = {}, {}
+        for group in watched.sudo():
+            for user_id in set(group.user_ids.ids) - old_members[group.id]:
+                added.setdefault(user_id, set()).add(group.id)
+            for user_id in old_members[group.id] - set(group.user_ids.ids):
+                removed.setdefault(user_id, set()).add(group.id)
+        users = self.env['res.users'].browse(added.keys() | removed.keys())
+        for user_id, names in users._incentive_group_names().items():
+            current = set(self.env['res.users'].browse(user_id).sudo().group_ids.ids)
+            before_groups = (current - added.get(user_id, set())) | removed.get(user_id, set())
+            old = sorted(incentive_groups.browse(before_groups & set(incentive_groups.ids)).mapped('name'))
+            if old != names:
+                audit.log(self.env, 'access_group_changed', self.env['res.users'].browse(user_id), old=old, new=names)
+        return result

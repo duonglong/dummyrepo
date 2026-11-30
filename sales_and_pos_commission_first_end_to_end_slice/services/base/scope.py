@@ -1,4 +1,4 @@
-def manager_users(employee):
+def manager_users(employee: "hr.employee") -> "res.users":
     """Return the users who manage ``employee``.
 
     Requirements: FR-SAP-0065
@@ -12,11 +12,11 @@ def manager_users(employee):
         return manager_user
     if not employee.user_id:
         return env['res.users']
-    team = env['crm.team.member'].search([('user_id', '=', employee.user_id.id)], limit=1).crm_team_id
-    return team.user_id
+    teams = env['crm.team.member'].search([('user_id', '=', employee.user_id.id)]).crm_team_id
+    return teams.user_id
 
 
-def is_manager_of(user, employee):
+def is_manager_of(user: "res.users", employee: "hr.employee") -> bool:
     """Tell whether ``user`` manages ``employee``.
 
     Requirements: FR-SAP-0065
