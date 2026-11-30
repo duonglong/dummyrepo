@@ -20,6 +20,22 @@ class TestGroups(IncentiveCommon):
         user.write({'group_ids': [Command.link(self.env.ref('%s.group_incentive_detail_viewer' % M).id)]})
         self.assertEqual(events.search_count([('res_id', '=', user.id), ('action', '=', 'access_group_changed')]), before + 1)
 
+    def test_group_membership_change_from_group_side_is_audited(self):
+        """Adding and removing a user in the group form's Users tab is audited like a user-side change."""
+        user = self.users['executive']
+        group = self.env.ref('%s.group_incentive_detail_viewer' % M)
+        events = self.env['incentive.audit.event']
+        domain = [('res_id', '=', user.id), ('action', '=', 'access_group_changed')]
+        before = events.search_count(domain)
+        group.write({'user_ids': [Command.link(user.id)]})
+        self.assertEqual(events.search_count(domain), before + 1)
+        last = events.search(domain, order='id desc', limit=1)
+        self.assertIn('Compensation Detail Viewer', last.new_values)
+        group.write({'user_ids': [Command.unlink(user.id)]})
+        self.assertEqual(events.search_count(domain), before + 2)
+        self.env.ref('%s.group_incentive_detail_viewer' % M).write({'name': 'Renamed'})
+        self.assertEqual(events.search_count(domain), before + 2)
+
     def test_other_write_on_user_writes_no_audit_event(self):
         user = self.users['executive']
         events = self.env['incentive.audit.event']
