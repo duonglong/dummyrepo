@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="plan_template_cashier" model="incentive.plan">
+        <field name="name">Cashier</field>
+        <field name="template_kind">cashier</field>
+        <field name="is_template" eval="True"/>
+        <field name="active" eval="False"/>
+        <field name="channel">pos</field>
+        <field name="company_id" ref="base.main_company"/>
+        <field name="owner_id" ref="base.user_root"/>
+    </record>
+    <record id="plan_template_cashier_version" model="incentive.plan.version">
+        <field name="plan_id" ref="plan_template_cashier"/>
+        <field name="number">1</field>
+        <field name="date_start">2026-01-01</field>
+        <field name="author_id" ref="base.user_root"/>
+        <field name="milestone">pos_paid</field>
+        <field name="basis">order_amount</field>
+        <field name="recovery_method">carry_forward</field>
+    </record>
+    <record id="plan_template_cashier_precedence_cashier" model="incentive.plan.precedence">
+        <field name="version_id" ref="plan_template_cashier_version"/>
+        <field name="sequence">10</field>
+        <field name="source">cashier</field>
+    </record>
+    <record id="plan_template_cashier_precedence_store_default" model="incentive.plan.precedence">
+        <field name="version_id" ref="plan_template_cashier_version"/>
+        <field name="sequence">20</field>
+        <field name="source">store_default</field>
+    </record>
+    <record id="plan_template_store_staff" model="incentive.plan">
+        <field name="name">Store staff</field>
+        <field name="template_kind">store_staff</field>
+        <field name="is_template" eval="True"/>
+        <field name="active" eval="False"/>
+        <field name="channel">pos</field>
+        <field name="company_id" ref="base.main_company"/>
+        <field name="owner_id" ref="base.user_root"/>
+    </record>
+    <record id="plan_template_store_staff_version" model="incentive.plan.version">
+        <field name="plan_id" ref="plan_template_store_staff"/>
+        <field name="number">1</field>
+        <field name="date_start">2026-01-01</field>
+        <field name="author_id" ref="base.user_root"/>
+        <field name="milestone">pos_paid</field>
+        <field name="basis">order_amount</field>
+        <field name="recovery_method">carry_forward</field>
+    </record>
+    <record id="plan_template_store_staff_precedence_cashier" model="incentive.plan.precedence">
+        <field name="version_id" ref="plan_template_store_staff_version"/>
+        <field name="sequence">10</field>
+        <field name="source">cashier</field>
+    </record>
+    <record id="plan_template_store_staff_precedence_store_default" model="incentive.plan.precedence">
+        <field name="version_id" ref="plan_template_store_staff_version"/>
+        <field name="sequence">20</field>
+        <field name="source">store_default</field>
+    </record>
+    <record id="plan_template_sales_rep" model="incentive.plan">
+        <field name="name">Sales representative</field>
+        <field name="template_kind">sales_rep</field>
+        <field name="is_template" eval="True"/>
+        <field name="active" eval="False"/>
+        <field name="channel">sale</field>
+        <field name="company_id" ref="base.main_company"/>
+        <field name="owner_id" ref="base.user_root"/>
+    </record>
+    <record id="plan_template_sales_rep_version" model="incentive.plan.version">
+        <field name="plan_id" ref="plan_template_sales_rep"/>
+        <field name="number">1</field>
+        <field name="date_start">2026-01-01</field>
+        <field name="author_id" ref="base.user_root"/>
+        <field name="milestone">inv_posted</field>
+        <field name="basis">invoiced</field>
+        <field name="recovery_method">carry_forward</field>
+    </record>
+    <record id="plan_template_sales_rep_precedence_explicit" model="incentive.plan.precedence">
+        <field name="version_id" ref="plan_template_sales_rep_version"/>
+        <field name="sequence">10</field>
+        <field name="source">explicit</field>
+    </record>
+    <record id="plan_template_sales_rep_precedence_salesperson" model="incentive.plan.precedence">
+        <field name="version_id" ref="plan_template_sales_rep_version"/>
+        <field name="sequence">20</field>
+        <field name="source">salesperson</field>
+    </record>
+    <record id="plan_template_account_manager" model="incentive.plan">
+        <field name="name">Account manager</field>
+        <field name="template_kind">account_manager</field>
+        <field name="is_template" eval="True"/>
+        <field name="active" eval="False"/>
+        <field name="channel">sale</field>
+        <field name="company_id" ref="base.main_company"/>
+        <field name="owner_id" ref="base.user_root"/>
+    </record>
+    <record id="plan_template_account_manager_version" model="incentive.plan.version">
+        <field name="plan_id" ref="plan_template_account_manager"/>
+        <field name="number">1</field>
+        <field name="date_start">2026-01-01</field>
+        <field name="author_id" ref="base.user_root"/>
+        <field name="milestone">so_confirmed</field>
+        <field name="basis">order_amount</field>
+        <field name="recovery_method">carry_forward</field>
+    </record>
+    <record id="plan_template_account_manager_precedence_explicit" model="incentive.plan.precedence">
+        <field name="version_id" ref="plan_template_account_manager_version"/>
+        <field name="sequence">10</field>
+        <field name="source">explicit</field>
+    </record>
+    <record id="plan_template_account_manager_precedence_salesperson" model="incentive.plan.precedence">
+        <field name="version_id" ref="plan_template_account_manager_version"/>
+        <field name="sequence">20</field>
+        <field name="source">salesperson</field>
+    </record>
+    <record id="plan_template_team_leader" model="incentive.plan">
+        <field name="name">Team leader</field>
+        <field name="template_kind">team_leader</field>
+        <field name="is_template" eval="True"/>
+        <field name="active" eval="False"/>
+        <field name="channel">both</field>
+        <field name="company_id" ref="base.main_company"/>
+        <field name="owner_id" ref="base.user_root"/>
+    </record>
+    <record id="plan_template_team_leader_version" model="incentive.plan.version">
+        <field name="plan_id" ref="plan_template_team_leader"/>
+        <field name="number">1</field>
+        <field name="date_start">2026-01-01</field>
+        <field name="author_id" ref="base.user_root"/>
+        <field name="milestone">inv_posted</field>
+        <field name="basis">invoiced</field>
+        <field name="recovery_method">carry_forward</field>
+    </record>
+    <record id="plan_template_team_leader_precedence_salesperson" model="incentive.plan.precedence">
+        <field name="version_id" ref="plan_template_team_leader_version"/>
+        <field name="sequence">10</field>
+        <field name="source">salesperson</field>
+    </record>
+    <record id="plan_template_team_leader_precedence_cashier" model="incentive.plan.precedence">
+        <field name="version_id" ref="plan_template_team_leader_version"/>
+        <field name="sequence">20</field>
+        <field name="source">cashier</field>
+    </record>
+    <record id="plan_template_store_manager" model="incentive.plan">
+        <field name="name">Store manager</field>
+        <field name="template_kind">store_manager</field>
+        <field name="is_template" eval="True"/>
+        <field name="active" eval="False"/>
+        <field name="channel">pos</field>
+        <field name="company_id" ref="base.main_company"/>
+        <field name="owner_id" ref="base.user_root"/>
+    </record>
+    <record id="plan_template_store_manager_version" model="incentive.plan.version">
+        <field name="plan_id" ref="plan_template_store_manager"/>
+        <field name="number">1</field>
+        <field name="date_start">2026-01-01</field>
+        <field name="author_id" ref="base.user_root"/>
+        <field name="milestone">pos_paid</field>
+        <field name="basis">order_amount</field>
+        <field name="recovery_method">carry_forward</field>
+    </record>
+    <record id="plan_template_store_manager_precedence_store_default" model="incentive.plan.precedence">
+        <field name="version_id" ref="plan_template_store_manager_version"/>
+        <field name="sequence">10</field>
+        <field name="source">store_default</field>
+    </record>
+</odoo>

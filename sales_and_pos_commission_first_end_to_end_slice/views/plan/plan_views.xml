@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="incentive_plan_view_list" model="ir.ui.view">
+        <field name="name">incentive.plan.list</field>
+        <field name="model">incentive.plan</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="owner_id"/>
+                <field name="channel"/>
+                <field name="active_version_id"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="incentive_plan_view_form" model="ir.ui.view">
+        <field name="name">incentive.plan.form</field>
+        <field name="model">incentive.plan</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <field name="is_template" invisible="1"/>
+                    <field name="rule_count" invisible="1"/>
+                    <h1><field name="name" placeholder="Plan name"/></h1>
+                    <group>
+                        <group>
+                            <field name="template_kind" readonly="id"/>
+                            <field name="owner_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group>
+                            <field name="channel"/>
+                            <field name="currency_id"/>
+                            <field name="calculation_frequency"/>
+                            <field name="settlement_frequency"/>
+                            <field name="active_version_id"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Versions" name="versions">
+                            <field name="version_ids" readonly="1">
+                                <list>
+                                    <field name="number"/>
+                                    <field name="state" widget="badge"/>
+                                    <field name="date_start"/>
+                                    <field name="date_end"/>
+                                    <field name="rule_count"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Rules" name="rules">
+                            <field name="rule_ids" readonly="1">
+                                <list>
+                                    <field name="version_id"/>
+                                    <field name="priority"/>
+                                    <field name="name"/>
+                                    <field name="rule_type"/>
+                                </list>
+                            </field>
+                            <div invisible="rule_count > 0">Add a rule on a version.</div>
+                        </page>
+                        <page string="Pool Members" name="pool_members" invisible="not id">
+                            <field name="pool_member_ids">
+                                <list editable="bottom">
+                                    <field name="employee_id"/>
+                                    <field name="team_id"/>
+                                    <field name="pos_config_id"/>
+                                    <field name="allocation_percent"/>
+                                    <field name="role_weight"/>
+                                    <field name="date_from"/>
+                                    <field name="date_to"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="incentive_plan_view_search" model="ir.ui.view">
+        <field name="name">incentive.plan.search</field>
+        <field name="model">incentive.plan</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="owner_id"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="incentive_plan_action" model="ir.actions.act_window">
+        <field name="name">Plans</field>
+        <field name="res_model">incentive.plan</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_template', '=', False)]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create a plan from a template</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_incentive_plan" name="Plans" parent="menu_incentive_config" sequence="40"
+        action="incentive_plan_action" groups="group_incentive_admin,group_incentive_reviewer"/>
+</odoo>

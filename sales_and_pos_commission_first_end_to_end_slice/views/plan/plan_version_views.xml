@@ -1,0 +1,275 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="incentive_rule_view_form" model="ir.ui.view">
+        <field name="name">incentive.rule.form</field>
+        <field name="model">incentive.rule</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="version_id" invisible="context.get('default_version_id')"/>
+                            <field name="rule_type"/>
+                            <field name="priority"/>
+                            <field name="stacking_group"/>
+                        </group>
+                        <group>
+                            <field name="amount_mode"/>
+                            <field name="rate_percent" invisible="amount_mode != 'percent'"/>
+                            <field name="fixed_amount" invisible="amount_mode != 'fixed'"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="milestone_percent" invisible="rule_type not in ('accelerator', 'fixed_bonus')"/>
+                            <field name="margin_floor_percent" invisible="rule_type != 'margin'"/>
+                            <field name="rule_cap_amount"/>
+                            <field name="pool_weight_basis" invisible="rule_type != 'team_pool'"/>
+                            <field name="override_basis" invisible="rule_type != 'manager_override'"/>
+                            <field name="date_from"/>
+                            <field name="date_to"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Tiers" name="tiers" invisible="rule_type != 'tiered'">
+                            <field name="tier_ids">
+                                <list editable="bottom">
+                                    <field name="from_percent"/>
+                                    <field name="to_percent"/>
+                                    <field name="rate_percent"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Conditions" name="conditions">
+                            <field name="condition_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="node_type"/>
+                                    <field name="parent_id" domain="[('node_type', '=', 'group')]"/>
+                                    <field name="logic" invisible="node_type != 'group'"/>
+                                    <field name="negate"/>
+                                    <field name="dimension" invisible="node_type != 'leaf'"/>
+                                    <field name="operator" invisible="node_type != 'leaf'"/>
+                                    <field name="value_key" invisible="node_type != 'leaf'"/>
+                                    <field name="value_number" invisible="node_type != 'leaf'"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="incentive_plan_version_view_list" model="ir.ui.view">
+        <field name="name">incentive.plan.version.list</field>
+        <field name="model">incentive.plan.version</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="plan_id"/>
+                <field name="number"/>
+                <field name="state" widget="badge"/>
+                <field name="date_start"/>
+                <field name="date_end"/>
+                <field name="author_id"/>
+                <field name="approver_id"/>
+                <field name="is_retroactive" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="incentive_plan_version_view_form" model="ir.ui.view">
+        <field name="name">incentive.plan.version.form</field>
+        <field name="model">incentive.plan.version</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_submit_testing" type="object" string="Submit for Testing" class="btn-primary"
+                        invisible="state != 'draft'"/>
+                    <button name="action_return_to_draft" type="object" string="Back to Draft"
+                        invisible="state != 'testing'"/>
+                    <button name="action_approve" type="object" string="Approve" class="btn-primary"
+                        invisible="state != 'testing'"
+                        groups="sales_and_pos_commission_first_end_to_end_slice.group_incentive_admin,sales_and_pos_commission_first_end_to_end_slice.group_incentive_reviewer"/>
+                    <button name="action_schedule" type="object" string="Schedule" class="btn-primary"
+                        invisible="state != 'approved'"
+                        groups="sales_and_pos_commission_first_end_to_end_slice.group_incentive_admin"/>
+                    <button name="action_suspend" type="object" string="Suspend" invisible="state != 'active'"
+                        groups="sales_and_pos_commission_first_end_to_end_slice.group_incentive_admin"/>
+                    <button name="action_resume" type="object" string="Resume" invisible="state != 'suspended'"
+                        groups="sales_and_pos_commission_first_end_to_end_slice.group_incentive_admin"/>
+                    <button name="action_new_version" type="object" string="New Version"
+                        invisible="state in ('draft', 'testing')"
+                        groups="sales_and_pos_commission_first_end_to_end_slice.group_incentive_admin"/>
+                    <button name="action_archive_version" type="object" string="Archive"
+                        invisible="state not in ('draft', 'approved', 'expired')"
+                        groups="sales_and_pos_commission_first_end_to_end_slice.group_incentive_admin"/>
+                    <field name="state" widget="statusbar"
+                        statusbar_visible="draft,testing,approved,scheduled,active,expired"/>
+                </header>
+                <sheet>
+                    <field name="currency_id" invisible="1"/>
+                    <field name="rule_count" invisible="1"/>
+                    <div class="oe_title">
+                        <h1><field name="display_name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="plan_id" readonly="id"/>
+                            <field name="number"/>
+                            <field name="date_start"/>
+                            <field name="date_end"/>
+                        </group>
+                        <group>
+                            <field name="author_id"/>
+                            <field name="approver_id" invisible="not approver_id"/>
+                            <field name="approved_at" invisible="not approved_at"/>
+                            <field name="is_retroactive" invisible="not is_retroactive"/>
+                            <field name="previous_version_id" invisible="not previous_version_id"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Scope" name="scope">
+                            <group>
+                                <group>
+                                    <field name="role_ids" widget="many2many_tags"/>
+                                    <field name="employee_category_ids" widget="many2many_tags"/>
+                                    <field name="pos_config_ids" widget="many2many_tags"/>
+                                    <field name="team_ids" widget="many2many_tags"/>
+                                </group>
+                                <group>
+                                    <field name="product_ids" widget="many2many_tags"/>
+                                    <field name="product_categ_ids" widget="many2many_tags"/>
+                                    <field name="partner_ids" widget="many2many_tags"/>
+                                    <field name="partner_category_ids" widget="many2many_tags"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Counting" name="counting">
+                            <group>
+                                <group>
+                                    <field name="milestone"/>
+                                    <field name="basis"/>
+                                    <field name="gross_or_net"/>
+                                    <field name="include_delivery"/>
+                                    <field name="include_deposit"/>
+                                    <field name="net_of_refunds"/>
+                                    <field name="staged_release"/>
+                                    <field name="proration"/>
+                                </group>
+                                <group>
+                                    <field name="excluded_partner_category_ids" widget="many2many_tags"/>
+                                    <field name="excluded_product_ids" widget="many2many_tags"/>
+                                    <field name="excluded_pos_config_ids" widget="many2many_tags"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Attribution" name="attribution">
+                            <group>
+                                <group>
+                                    <field name="allowed_role_ids" widget="many2many_tags"/>
+                                    <field name="split_cap_percent"/>
+                                    <field name="line_level_split"/>
+                                </group>
+                            </group>
+                            <field name="precedence_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="source"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Money limits" name="money_limits">
+                            <group>
+                                <group>
+                                    <field name="threshold_percent"/>
+                                    <field name="cap_amount"/>
+                                    <field name="budget_amount"/>
+                                    <field name="individual_max_amount"/>
+                                </group>
+                                <group>
+                                    <field name="guarantee_amount"/>
+                                    <field name="guarantee_recoverable"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Recovery" name="recovery">
+                            <group>
+                                <group>
+                                    <field name="recovery_method"/>
+                                    <field name="recovery_cap_amount" invisible="recovery_method != 'capped'"/>
+                                    <field name="carry_forward_policy"/>
+                                    <field name="dispute_window_days"/>
+                                </group>
+                                <group>
+                                    <field name="window_return_days"/>
+                                    <field name="window_bad_debt_days"/>
+                                    <field name="window_fraud_days"/>
+                                    <field name="window_cancel_days"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Gates" name="gates">
+                            <group>
+                                <group>
+                                    <field name="exception_discount_percent"/>
+                                    <field name="high_value_void_amount"/>
+                                    <field name="max_discount_percent"/>
+                                    <field name="min_margin_percent"/>
+                                    <field name="overdue_days"/>
+                                </group>
+                                <group>
+                                    <field name="max_cash_difference"/>
+                                    <field name="required_training_tag_id"/>
+                                    <field name="repeat_months"/>
+                                    <field name="repeat_rate_percent"/>
+                                    <field name="forecast_quote_weight_percent"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Rules" name="rules">
+                            <field name="rule_ids" context="{'default_version_id': id}">
+                                <list>
+                                    <field name="priority"/>
+                                    <field name="name"/>
+                                    <field name="rule_type"/>
+                                    <field name="amount_mode"/>
+                                    <field name="rate_percent"/>
+                                    <field name="fixed_amount"/>
+                                    <field name="condition_count"/>
+                                </list>
+                            </field>
+                            <div invisible="rule_count > 0">Add a rule</div>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="incentive_plan_version_view_search" model="ir.ui.view">
+        <field name="name">incentive.plan.version.search</field>
+        <field name="model">incentive.plan.version</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="plan_id"/>
+                <filter name="draft" string="Draft" domain="[('state', 'in', ('draft', 'testing'))]"/>
+                <filter name="active" string="Active" domain="[('state', '=', 'active')]"/>
+                <group>
+                    <filter name="group_plan" string="Plan" context="{'group_by': 'plan_id'}"/>
+                    <filter name="group_state" string="State" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="incentive_plan_version_action" model="ir.actions.act_window">
+        <field name="name">Plan Versions</field>
+        <field name="res_model">incentive.plan.version</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create a plan version</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_incentive_plan_version" name="Plan Versions" parent="menu_incentive_config" sequence="50"
+        action="incentive_plan_version_action" groups="group_incentive_admin,group_incentive_reviewer"/>
+</odoo>
