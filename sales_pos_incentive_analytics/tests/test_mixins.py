@@ -49,7 +49,7 @@ class TestMixins(AnalyticsCase):
 
     def _native(self, amount, currency, company, day):
         day = fields.Date.to_date(day)
-        return float(currency._convert(amount, company.currency_id, company.root_id, day))
+        return currency._convert(amount, company.currency_id, company.root_id, day)
 
     def test_to_company_follows_native_lookup(self):
         """Requirements: FR-SAP3-0018. The SQL rate equals res.currency._convert for a branch company,

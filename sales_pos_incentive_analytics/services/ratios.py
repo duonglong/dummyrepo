@@ -37,11 +37,12 @@ class IncentiveRatioMixin(models.AbstractModel):
     _name = 'incentive.ratio.mixin'
     _description = 'Ratio of sums aggregate'
 
-    amount_cost = fields.Float(readonly=True)
-    credited_sales = fields.Float(readonly=True)
-    credited_margin = fields.Float(readonly=True)
-    cost_to_sales = fields.Float(readonly=True, aggregator='sum')
-    cost_to_margin = fields.Float(readonly=True, aggregator='sum')
+    currency_id = fields.Many2one('res.currency', readonly=True)
+    amount_cost = fields.Monetary(readonly=True)
+    credited_sales = fields.Monetary(readonly=True)
+    credited_margin = fields.Monetary(readonly=True)
+    cost_to_sales = fields.Float(readonly=True, aggregator='sum')  # sdd-allow: money-float percentage of two sums, not an amount
+    cost_to_margin = fields.Float(readonly=True, aggregator='sum')  # sdd-allow: money-float percentage of two sums, not an amount
 
     def _read_group_select(self, table: TableSQL, aggregate_spec: str) -> SQL:
         """Return the ratio-of-sums SQL for the sum of a ratio field, the native aggregate for any other.
