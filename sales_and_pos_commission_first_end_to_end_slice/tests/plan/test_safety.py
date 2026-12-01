@@ -32,8 +32,8 @@ class TestSafetyFindings(M2Common):
         bonus = dict(self._phones('Bonus', 0.0), rule_type='fixed_bonus', amount_mode='fixed', fixed_amount=5.0)
         self.assertEqual(self._codes([self._phones('R1', 2.0), bonus], budget_amount=10.0), [])
 
-    def test_conflicting_channel_against_plan_channel_never_matches(self):
-        rule = dict(self._flat(2.0, name='Sales only', conditions=[self._channel_condition('sale')]))
+    def test_two_channel_tests_that_exclude_each_other_never_match(self):
+        rule = self._flat(2.0, name='Both', conditions=[self._channel_condition('pos'), self._channel_condition('sale')])
         self.assertEqual(self._codes([rule], budget_amount=10.0), ['never_matches'])
 
     def test_value_both_included_and_excluded_never_matches(self):

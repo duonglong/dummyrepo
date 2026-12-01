@@ -13,8 +13,6 @@ SET_FIELDS = {
 NUMBER_DIMENSIONS = ('net_sales', 'quantity', 'margin', 'discount')
 # the rule types whose pay is a percentage of the sale
 PERCENT_RULE_TYPES = ('flat', 'tiered', 'accelerator', 'margin')
-# the channels a plan's channel setting lets through
-PLAN_CHANNELS = {'pos': {'pos'}, 'sale': {'sale'}, 'both': {'pos', 'sale'}}
 
 
 @dataclass(frozen=True)
@@ -132,7 +130,7 @@ def findings(version) -> list:
     have a stacking policy and are not compared.
     """
     env = version.env
-    channels = PLAN_CHANNELS.get(version.plan_id.channel, {'pos', 'sale'})
+    channels = {'pos', 'sale'}  # the plan's channel is not a rule condition: only the rule's own tests decide
     rules = version.rule_ids.sorted(lambda rule: (rule.priority, rule.id))
     trees = {rule.id: _tree(rule) for rule in rules}
     result = []
