@@ -1,11 +1,11 @@
-from odoo import api, fields, models
+from odoo import SUPERUSER_ID, Command, api, fields, models
 from odoo.exceptions import ValidationError
 
 from odoo.addons.sales_and_pos_commission_first_end_to_end_slice.services.base.exceptions import IncentiveRefusal
 from odoo.addons.sales_and_pos_commission_first_end_to_end_slice.services.plan import lifecycle
 
 # set only by the lifecycle service, never by a plain write
-LIFECYCLE_FIELDS = ('state', 'approver_id', 'approved_at', 'is_retroactive')
+LIFECYCLE_FIELDS = ('state', 'approver_id', 'approved_at', 'is_retroactive', 'terms_editor_ids')
 # results computed after the terms were set; they may be stored while the version is still open for review
 RESULT_FIELDS = (
     'preview_participant_count', 'preview_cost', 'preview_previous_cost', 'preview_difference', 'safety_findings')
@@ -14,7 +14,7 @@ RESULT_FIELDS = (
 class IncentivePlanVersion(models.Model):
     """One dated version of a plan's terms, with its lifecycle and approval.
 
-    Requirements: FR-SAP-0009, FR-SAP-0010, FR-SAP-0011, BR-SAP-0007
+    Requirements: FR-SAP-0009, FR-SAP-0010, FR-SAP-0011, FR-SAP-068, BR-SAP-0007
     """
     _name = 'incentive.plan.version'
     _description = 'Incentive Plan Version'
@@ -43,6 +43,10 @@ class IncentivePlanVersion(models.Model):
     is_retroactive = fields.Boolean(
         copy=False, readonly=True,
         help="Set at approval when the version starts before that day on a plan that already has an active version.")
+    terms_editor_ids = fields.Many2many(
+        'res.users', 'incentive_plan_version_terms_editor_rel', 'version_id', 'user_id', string='Editors of the Terms',
+        copy=False, readonly=True,
+        help="The people who changed the terms of this version. They cannot approve it.")
     previous_version_id = fields.Many2one(
         'incentive.plan.version', string='Copied From', copy=False, readonly=True, ondelete='restrict')
     company_id = fields.Many2one('res.company', related='plan_id.company_id', store=True, index=True)
@@ -66,6 +70,12 @@ class IncentivePlanVersion(models.Model):
         string='Customer Tags')
 
     # Counting
+    calculation_frequency = fields.Selection(
+        [('daily', 'Daily'), ('weekly', 'Weekly'), ('monthly', 'Monthly')],
+        required=True, default='daily', help="How often earnings are calculated.")
+    settlement_frequency = fields.Selection(
+        [('monthly', 'Monthly'), ('quarterly', 'Quarterly')],
+        required=True, default='monthly', help="How often earnings are settled in a statement.")
     milestone = fields.Selection([
         ('pos_paid', 'POS order paid'),
         ('so_confirmed', 'Sales order confirmed'),
@@ -199,7 +209,9 @@ class IncentivePlanVersion(models.Model):
     def create(self, vals_list):
         """Create draft versions, numbered after the plan's last one when no number is given.
 
-        Requirements: FR-SAP-0009, FR-SAP-0010
+        Requirements: FR-SAP-0009, FR-SAP-0010, FR-SAP-0011
+
+        The author is the first editor of the terms.
         """
         next_number = {}
         for vals in vals_list:
@@ -212,12 +224,16 @@ class IncentivePlanVersion(models.Model):
             raise IncentiveRefusal(
                 self.env._("A new version always starts as a draft; approval is given through the Approve button."),
                 'invalid_transition')
+        for version in versions:
+            version._add_terms_editors(version.author_id)
         return versions
 
     def write(self, vals):
         """Refuse a direct change of state or approval, and any change of terms from approved onward.
 
-        Requirements: FR-SAP-0010, FR-SAP-0011, BR-SAP-0007
+        Requirements: FR-SAP-0010, FR-SAP-0011, FR-SAP-068, BR-SAP-0007
+
+        A change of terms by a person is recorded, so the person cannot approve the version.
         """
         if any(name in vals for name in LIFECYCLE_FIELDS):
             raise IncentiveRefusal(
@@ -225,6 +241,9 @@ class IncentivePlanVersion(models.Model):
                 'invalid_transition')
         if any(name not in RESULT_FIELDS for name in vals):
             lifecycle.ensure_terms_editable(self)
+            result = super().write(vals)
+            self._add_terms_editors(self.env.user)
+            return result
         return super().write(vals)
 
     def unlink(self):
@@ -256,6 +275,15 @@ class IncentivePlanVersion(models.Model):
     def copy_data(self, default=None):
         """Copy values without the empty many2many links, so copying needs no right on their models."""
         return lifecycle.drop_empty_many2many(self, super().copy_data(default))
+
+    def _add_terms_editors(self, user) -> None:
+        """Record ``user`` as an editor of the terms; nothing for the superuser (cron, install)."""
+        if user.id == SUPERUSER_ID:
+            return
+        # sudo: a reviewer may change a tier or a pool member without the right to write the version;
+        # the write adds the editor link only, after the guard of the caller passed.
+        for version in self.sudo().filtered(lambda v: user not in v.terms_editor_ids):
+            super(IncentivePlanVersion, version).write({'terms_editor_ids': [Command.link(user.id)]})
 
     def _apply_state(self, vals: dict) -> None:
         """Write state, approval and flag values; only the lifecycle service calls this."""

@@ -1,10 +1,13 @@
 from odoo import fields, models
 
+from odoo.addons.sales_and_pos_commission_first_end_to_end_slice.services.plan.lifecycle import (
+    FROZEN_STATES, TermsEditorRecorder)
 
-class IncentivePoolMember(models.Model):
+
+class IncentivePoolMember(TermsEditorRecorder, models.Model):
     """An employee's membership of a team or store pool of a plan.
 
-    Requirements: FR-SAP-0009
+    Requirements: FR-SAP-0009, FR-SAP-0011
     """
     _name = 'incentive.pool.member'
     _description = 'Incentive Pool Member'
@@ -21,3 +24,7 @@ class IncentivePoolMember(models.Model):
     role_weight = fields.Float(default=1.0, help="Weight of the employee's role when the pool is shared.")
     date_from = fields.Date()
     date_to = fields.Date()
+
+    def _editor_versions(self):
+        """The versions of the plan that can still change: a pool member counts against all of them."""
+        return self.plan_id.version_ids.filtered(lambda version: version.state not in FROZEN_STATES)
