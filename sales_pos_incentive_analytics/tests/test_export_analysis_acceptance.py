@@ -26,7 +26,10 @@ class TestEmployeeAnalysisExportAcceptance(TransactionCase):
         env = cls.env
 
         def user(login, group):
-            groups = [env.ref('base.group_user').id, env.ref('%s.group_incentive_%s' % (MAIN, group)).id]
+            # native export_data needs base.group_allow_export: give it to all, so the guard under test decides
+            groups = [
+                env.ref('base.group_user').id, env.ref('base.group_allow_export').id,
+                env.ref('%s.group_incentive_%s' % (MAIN, group)).id]
             return env['res.users'].with_context(no_reset_password=True).create({
                 'name': login, 'login': login, 'email': login + '@example.com',
                 'group_ids': [Command.set(groups)],

@@ -97,8 +97,8 @@ class TestPlanSettingsAcceptance(PlanCommon):
         eur.active = True
         company = self.env['res.company'].create({'name': 'EUR Plan Co', 'currency_id': eur.id})
         self.u_adm2.write({'company_ids': [Command.link(company.id)]})
-        env = self.env(user=self.u_adm2).with_company(company)
-        form = Form(env['incentive.plan'])
+        # with_company exists on recordsets, not on Environment
+        form = Form(self.env['incentive.plan'].with_user(self.u_adm2).with_company(company))
         form.name = 'Sales Q1'
         form.template_kind = 'sales_rep'
         plan = form.save()
