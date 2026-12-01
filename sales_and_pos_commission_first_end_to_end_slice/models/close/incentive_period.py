@@ -1,9 +1,13 @@
+from calendar import monthrange
+
 from odoo import api, fields, models
 
 from odoo.addons.sales_and_pos_commission_first_end_to_end_slice.services.base.exceptions import IncentiveRefusal
 from odoo.addons.sales_and_pos_commission_first_end_to_end_slice.services.close import period as period_service
 
 STATE_CONTEXT_KEY = 'incentive_period_state_service'
+# The context value is an object only this process holds: a client can send a key, never this object.
+STATE_SERVICE = object()
 LOCKED_FIELDS = ('company_id', 'date_from', 'date_to')
 
 
@@ -34,6 +38,19 @@ class IncentivePeriod(models.Model):
         'UNIQUE(company_id, date_from, date_to)', 'A period with these dates already exists for the company.')
     _period_dates = models.Constraint('CHECK(date_from <= date_to)', 'A period cannot end before it starts.')
 
+    @api.constrains('date_from', 'date_to')
+    def _check_calendar_month(self):
+        """A period is one whole calendar month, so periods of a company never overlap.
+
+        Requirements: BR-SAP-0006, FR-SAP-0048
+        """
+        for period in self:
+            first = period.date_from.replace(day=1)
+            last = first.replace(day=monthrange(first.year, first.month)[1])
+            if period.date_from != first or period.date_to != last:
+                raise IncentiveRefusal(
+                    self.env._('A period is one whole calendar month.'), 'period_calendar_month')
+
     @api.depends('anomaly_ids')
     def _compute_anomaly_count(self):
         for period in self:
@@ -55,7 +72,7 @@ class IncentivePeriod(models.Model):
 
         Requirements: FR-SAP-0048
         """
-        if not self.env.context.get(STATE_CONTEXT_KEY):
+        if self.env.context.get(STATE_CONTEXT_KEY) is not STATE_SERVICE:
             if {'state', 'frozen_on', 'locked_on'} & set(vals):
                 raise IncentiveRefusal(
                     self.env._('A period changes state with its Freeze or Lock action only.'), 'period_state')
@@ -71,7 +88,7 @@ class IncentivePeriod(models.Model):
 
     def _apply_state(self, vals: dict) -> None:
         """Write state and stamps; only the period service calls this."""
-        self.with_context(**{STATE_CONTEXT_KEY: True}).write(vals)
+        self.with_context(**{STATE_CONTEXT_KEY: STATE_SERVICE}).write(vals)
 
     def action_preview(self):
         """Run the preview: list the anomalies of the period.

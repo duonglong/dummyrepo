@@ -37,6 +37,9 @@ def target_period(env, company, day: date):
     periods = env['incentive.period'].search(
         [('company_id', '=', company.id), ('date_to', '>=', day)], order='date_from')
     for period in periods:
+        # the state is read under the period's row lock, as freeze changes it under the same lock
+        env.cr.execute('SELECT id FROM incentive_period WHERE id = %s FOR UPDATE', (period.id,))
+        period.invalidate_recordset(['state'])
         if period.state == 'open':
             return period
     if periods:

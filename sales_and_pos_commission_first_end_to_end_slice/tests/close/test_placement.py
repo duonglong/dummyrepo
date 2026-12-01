@@ -3,6 +3,7 @@
 Requirements: BR-SAP-0006, FR-SAP-0048
 """
 from datetime import date
+from unittest.mock import patch
 
 from odoo.tests import tagged
 
@@ -33,3 +34,17 @@ class TestPlacement(M2Common):
         placed_b = self._place(date(2027, 5, 17), company_b)
         self.assertNotEqual(placed_a, placed_b)
         self.assertEqual(placed_b.company_id, company_b)
+
+    def test_placement_reads_the_state_under_the_row_lock(self):
+        """target_period locks the period row before it reads the state (review Q2)."""
+        december = self._period(2026, 12)
+        statements = []
+        original = type(self.env.cr).execute
+
+        def spy(cr, query, *args, **kwargs):
+            statements.append(str(query))
+            return original(cr, query, *args, **kwargs)
+
+        with patch.object(type(self.env.cr), 'execute', spy):
+            self.assertEqual(self._place(date(2026, 12, 5)), december)
+        self.assertTrue(any('FOR UPDATE' in query and 'incentive_period' in query for query in statements))

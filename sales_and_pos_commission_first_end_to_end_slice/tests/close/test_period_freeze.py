@@ -66,3 +66,21 @@ class TestPeriodFreeze(M2Common):
         self._lock(december)
         with self.assertRaises(UserError):
             service('close.period').preview(december)
+
+    def test_client_cannot_forge_the_service_context_to_reopen_a_locked_period(self):
+        """A context key sent by a client does not open the service door of write (review Q1)."""
+        december = self._period(2026, 12)
+        self._lock(december)
+        forged = december.with_user(self.adm).with_context(incentive_period_state_service=True)
+        with self.assertRaises(UserError):
+            forged.write({'state': 'open'})
+        with self.assertRaises(UserError):
+            forged.write({'date_to': date(2026, 12, 30)})
+
+    def test_period_must_be_one_whole_calendar_month(self):
+        """Overlapping or partial periods are refused (review Q3)."""
+        for first, last in ((date(2030, 1, 1), date(2030, 1, 15)), (date(2030, 1, 2), date(2030, 1, 31)),
+                            (date(2030, 1, 1), date(2030, 2, 28))):
+            with self.assertRaises(UserError), self.env.cr.savepoint():
+                self.env['incentive.period'].create({
+                    'name': 'x', 'company_id': self.company.id, 'date_from': first, 'date_to': last})
