@@ -4,7 +4,7 @@ Requirements: FR-SAP-0048
 """
 from datetime import date
 
-from odoo.exceptions import AccessError, UserError
+from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import Form, tagged
 
 from ..common_m2 import M2Common, service
@@ -92,6 +92,6 @@ class TestPeriodFreeze(M2Common):
         """Overlapping or partial periods are refused (review Q3)."""
         for first, last in ((date(2030, 1, 1), date(2030, 1, 15)), (date(2030, 1, 2), date(2030, 1, 31)),
                             (date(2030, 1, 1), date(2030, 2, 28))):
-            with self.assertRaises(UserError), self.env.cr.savepoint():
+            with self.assertRaises(ValidationError), self.env.cr.savepoint():
                 self.env['incentive.period'].create({
                     'name': 'x', 'company_id': self.company.id, 'date_from': first, 'date_to': last})

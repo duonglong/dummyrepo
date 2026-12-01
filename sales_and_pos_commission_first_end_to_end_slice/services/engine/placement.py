@@ -3,6 +3,7 @@ from datetime import date, timedelta
 
 from psycopg2.errors import UniqueViolation
 
+from odoo.exceptions import ConcurrencyError
 from odoo.tools import mute_logger
 
 
@@ -15,7 +16,12 @@ def _month_period_values(company, start: date) -> dict:
 
 
 def _create_period(env, company, values: dict):
-    """Create the period; when another process created it first, return that one."""
+    """Create the period; when another process created it first, return that one locked.
+
+    A lost race leaves the winner's row invisible to this snapshot (REPEATABLE READ). Then
+    ConcurrencyError makes Odoo's request retry run the whole placement again on a fresh
+    snapshot; a cron caller has no such retry and must retry this error itself.
+    """
     try:
         with env.cr.savepoint(), mute_logger('odoo.sql_db'):
             return env['incentive.period'].create(values)
@@ -24,7 +30,8 @@ def _create_period(env, company, values: dict):
             ('company_id', '=', company.id), ('date_from', '=', values['date_from']),
             ('date_to', '=', values['date_to'])], limit=1)
         if not existing:
-            raise
+            raise ConcurrencyError('The period was created by another transaction; retry.')
+        env.cr.execute('SELECT id FROM incentive_period WHERE id = %s FOR UPDATE', (existing.id,))
         return existing
 
 

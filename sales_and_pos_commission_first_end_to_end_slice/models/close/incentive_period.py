@@ -1,6 +1,7 @@
 from calendar import monthrange
 
 from odoo import api, fields, models
+from odoo.exceptions import ValidationError
 
 from odoo.addons.sales_and_pos_commission_first_end_to_end_slice.services.base.exceptions import IncentiveRefusal
 from odoo.addons.sales_and_pos_commission_first_end_to_end_slice.services.close import period as period_service
@@ -48,8 +49,7 @@ class IncentivePeriod(models.Model):
             first = period.date_from.replace(day=1)
             last = first.replace(day=monthrange(first.year, first.month)[1])
             if period.date_from != first or period.date_to != last:
-                raise IncentiveRefusal(
-                    self.env._('A period is one whole calendar month.'), 'period_calendar_month')
+                raise ValidationError(self.env._('A period is one whole calendar month.'))
 
     @api.depends('anomaly_ids')
     def _compute_anomaly_count(self):

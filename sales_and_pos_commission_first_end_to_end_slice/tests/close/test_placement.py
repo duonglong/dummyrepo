@@ -5,6 +5,9 @@ Requirements: BR-SAP-0006, FR-SAP-0048
 from datetime import date
 from unittest.mock import patch
 
+from psycopg2.errors import UniqueViolation
+
+from odoo.exceptions import ConcurrencyError
 from odoo.tests import tagged
 
 from ..common_m2 import M2Common, service
@@ -35,16 +38,44 @@ class TestPlacement(M2Common):
         self.assertNotEqual(placed_a, placed_b)
         self.assertEqual(placed_b.company_id, company_b)
 
-    def test_placement_reads_the_state_under_the_row_lock(self):
-        """target_period locks the period row before it reads the state (review Q2)."""
+    def test_placement_locks_the_returned_period_before_reading_its_state(self):
+        """target_period locks the row of the period it returns, then reads the state (review Q2, R2-2)."""
         december = self._period(2026, 12)
-        statements = []
-        original = type(self.env.cr).execute
+        events = []
+        original_execute = type(self.env.cr).execute
+        original_invalidate = type(december).invalidate_recordset
 
-        def spy(cr, query, *args, **kwargs):
-            statements.append(str(query))
-            return original(cr, query, *args, **kwargs)
+        def spy_execute(cr, query, params=None, *args, **kwargs):
+            if 'FOR UPDATE' in str(query) and 'incentive_period' in str(query):
+                events.append(('lock', params[0]))
+            return original_execute(cr, query, params, *args, **kwargs)
 
-        with patch.object(type(self.env.cr), 'execute', spy):
+        def spy_invalidate(records, *args, **kwargs):
+            if records._name == 'incentive.period':
+                events.append(('read_state', records.id))
+            return original_invalidate(records, *args, **kwargs)
+
+        with patch.object(type(self.env.cr), 'execute', spy_execute), \
+                patch.object(type(december), 'invalidate_recordset', spy_invalidate):
             self.assertEqual(self._place(date(2026, 12, 5)), december)
-        self.assertTrue(any('FOR UPDATE' in query and 'incentive_period' in query for query in statements))
+        self.assertEqual(events[:2], [('lock', december.id), ('read_state', december.id)])
+
+    def test_a_lost_creation_race_is_retried_by_odoo_not_failed(self):
+        """A duplicate month the snapshot cannot see raises ConcurrencyError, which Odoo retries (R2-1)."""
+        model = type(self.env['incentive.period'])
+        placement = service('engine.placement')
+        with patch.object(model, 'create', side_effect=UniqueViolation('duplicate')), \
+                patch.object(model, 'search', return_value=self.env['incentive.period']), \
+                self.assertRaises(ConcurrencyError):
+            placement._create_period(
+                self.env, self.company, placement._month_period_values(self.company, date(2031, 1, 1)))
+
+    def test_a_lost_creation_race_with_a_visible_row_returns_that_row(self):
+        """When the winner's row is visible, it is locked and returned (R2-1)."""
+        winner = self._period(2031, 2)
+        model = type(self.env['incentive.period'])
+        placement = service('engine.placement')
+        with patch.object(model, 'create', side_effect=UniqueViolation('duplicate')):
+            found = placement._create_period(
+                self.env, self.company, placement._month_period_values(self.company, date(2031, 2, 1)))
+        self.assertEqual(found, winner)
