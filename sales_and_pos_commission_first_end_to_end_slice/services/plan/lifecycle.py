@@ -19,7 +19,52 @@ TRANSITIONS = {
 }
 
 
-class FrozenTermsGuard:
+class TermsEditorRecorder:
+    """Mixin of the models whose lines are terms of a plan version: records who created, changed or deleted them.
+
+    Requirements: FR-SAP-0011
+
+    Each person who changes a line becomes an editor of the version it counts against and
+    can no longer approve it. The superuser (cron, install) is not recorded.
+    """
+    _terms_version_path = 'version_id'
+
+    def _editor_versions(self):
+        """The versions these lines count against."""
+        return self.mapped(self._terms_version_path)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        """Record the creator as an editor of the versions of the new lines.
+
+        Requirements: FR-SAP-0011
+        """
+        records = super().create(vals_list)
+        records._editor_versions()._add_terms_editors(self.env.user)
+        return records
+
+    def write(self, vals):
+        """Record the writer as an editor of the versions the lines counted against before and after.
+
+        Requirements: FR-SAP-0011
+        """
+        versions = self._editor_versions()
+        result = super().write(vals)
+        (versions | self._editor_versions())._add_terms_editors(self.env.user)
+        return result
+
+    def unlink(self):
+        """Record the person who deletes lines as an editor of their versions.
+
+        Requirements: FR-SAP-0011
+        """
+        versions = self._editor_versions()
+        result = super().unlink()
+        versions._add_terms_editors(self.env.user)
+        return result
+
+
+class FrozenTermsGuard(TermsEditorRecorder):
     """Mixin of the models that hold the terms of a plan version (rules, tiers, conditions, precedence).
 
     Requirements: FR-SAP-0010, BR-SAP-0007
@@ -27,7 +72,6 @@ class FrozenTermsGuard:
     A subclass names the path from its record to the owning version in ``_terms_version_path``;
     every create, write and delete is refused while that version is approved or later.
     """
-    _terms_version_path = 'version_id'
 
     def _terms_versions_of_vals(self, vals_list):
         head, _dot, tail = self._terms_version_path.partition('.')
@@ -106,7 +150,7 @@ def approve(version: "incentive.plan.version") -> None:
 
     Requirements: FR-SAP-0011, FR-SAP-0066, BR-SAP-0004
 
-    The rights are judged before anything else is read. The write itself is elevated
+    Refused to the author and to anyone who changed the terms. The rights are judged before anything else is read. The write itself is elevated
     because a reviewer may read plan versions but not edit them; it carries the state,
     approver, time and retroactive flag only, after the checks passed.
     """
@@ -116,6 +160,8 @@ def approve(version: "incentive.plan.version") -> None:
     check_can_approve(subject, env.user, 'plan_version')
     if subject.author_id == env.user:
         raise IncentiveRefusal(env._('You cannot approve a version you authored.'), 'self_approval')
+    if env.user in subject.terms_editor_ids:
+        raise IncentiveRefusal(env._('You cannot approve a version whose terms you changed.'), 'self_approval')
     check_transition(subject, 'approved')
     today = fields.Date.context_today(version)
     starts_in_the_past = bool(subject.date_start and subject.date_start < today)
