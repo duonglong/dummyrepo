@@ -1,7 +1,5 @@
 from datetime import date
 
-from odoo.addons.sales_and_pos_commission_first_end_to_end_slice.services.plan.lifecycle import FROZEN_STATES
-
 DEFAULT_SETTLEMENT_FREQUENCY = 'monthly'
 MONTHS_PER_QUARTER = 3
 
@@ -17,7 +15,7 @@ def _fiscal_quarter_start(plan, day: date) -> date:
 
 
 def _frequency_as_of(plan, day: date) -> str | None:
-    approved = plan.version_ids.filtered(lambda v: v.state in FROZEN_STATES and v.date_start <= day)
+    approved = plan.version_ids.filtered(lambda v: v.approved_at and v.date_start <= day)
     latest = approved.sorted(lambda v: (v.date_start, v.number))[-1:]
     return latest.settlement_frequency or None
 
@@ -30,7 +28,7 @@ def settlement_frequency_for(plan: "incentive.plan", period: date) -> str:
     ``period`` is any date inside the period. A quarterly settlement period is a fiscal
     quarter of the plan's company. A plan with no approved version settles monthly.
     """
-    frequency = _frequency_as_of(plan, period.replace(day=1))
+    frequency = _frequency_as_of(plan, _fiscal_quarter_start(plan, period))
     if frequency == 'quarterly':
-        frequency = _frequency_as_of(plan, _fiscal_quarter_start(plan, period))
-    return frequency or DEFAULT_SETTLEMENT_FREQUENCY
+        return frequency
+    return DEFAULT_SETTLEMENT_FREQUENCY

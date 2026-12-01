@@ -119,7 +119,7 @@ class IncentivePlan(models.Model):
 
         Requirements: FR-SAP-0010, FR-SAP-069, BR-SAP-0007
         """
-        frozen = self.filtered(lambda plan: plan.version_ids.filtered(lambda version: version.state in FROZEN_STATES))
+        frozen = self.filtered(lambda plan: plan.version_ids.filtered(lambda version: version.approved_at))
         before = {plan.id: plan._term_values() for plan in frozen}
         result = super().write(vals)
         # compared after the write: a stored compute (channel from the template, currency from the company)
