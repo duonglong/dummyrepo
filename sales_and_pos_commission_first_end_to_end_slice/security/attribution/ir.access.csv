@@ -1,0 +1,10 @@
+id,name,model_id,group_id/id,operation,domain
+access_incentive_attribution_cashier,incentive.attribution cashier read,incentive.attribution,group_incentive_cashier,r,"[('company_id', 'in', company_ids), ('employee_id', '=', user.incentive_employee_id.id)]"
+access_incentive_attribution_sales_rep,incentive.attribution sales_rep read,incentive.attribution,group_incentive_sales_rep,r,"[('company_id', 'in', company_ids), '|', ('employee_id', '=', user.incentive_employee_id.id), ('order_id.user_id', '=', user.id)]"
+access_incentive_attribution_sales_rep_edit,incentive.attribution sales_rep own orders,incentive.attribution,group_incentive_sales_rep,cud,"[('company_id', 'in', company_ids), ('state', '=', 'participant'), ('order_id.user_id', '=', user.id)]"
+access_incentive_attribution_supervisor,incentive.attribution supervisor read,incentive.attribution,group_incentive_supervisor,r,"[('company_id', 'in', company_ids), '|', ('pos_config_id', 'in', user.incentive_pos_config_ids.ids), ('employee_id', '=', user.incentive_employee_id.id)]"
+access_incentive_attribution_sales_manager,incentive.attribution sales_manager read,incentive.attribution,group_incentive_sales_manager,r,"[('company_id', 'in', company_ids), '|', '|', ('employee_id.parent_id.user_id', '=', user.id), ('employee_id', '=', user.incentive_employee_id.id), ('order_id.user_id', '=', user.id)]"
+access_incentive_attribution_sales_manager_edit,incentive.attribution sales_manager participants,incentive.attribution,group_incentive_sales_manager,cud,"[('company_id', 'in', company_ids), ('state', '=', 'participant')]"
+access_incentive_attribution_admin,incentive.attribution admin,incentive.attribution,group_incentive_admin,crud,"[('company_id', 'in', company_ids)]"
+access_incentive_attribution_reviewer,incentive.attribution reviewer read,incentive.attribution,group_incentive_reviewer,r,"[('company_id', 'in', company_ids)]"
+access_incentive_attribution_detail_viewer,incentive.attribution detail_viewer read,incentive.attribution,group_incentive_detail_viewer,r,"[('company_id', 'in', company_ids)]"
