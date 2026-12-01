@@ -5,6 +5,12 @@ from pathlib import Path
 from . import test_foundation_acceptance
 from . import test_calc_acceptance
 from . import test_plan_acceptance
+from . import test_engine_rules_acceptance
+from . import test_pos_cashier_acceptance
+from . import test_sales_gates_acceptance
+from . import test_pools_overrides_acceptance
+from . import test_attainment_acceptance
+from . import test_draw_recovery_acceptance
 
 
 def _import_area_tests():
