@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ir.access rows live here: the file name of an access CSV is its model name, and the task paths name no ir.access.csv in close/ -->
+    <record id="access_incentive_period_admin" model="ir.access">
+        <field name="name">incentive.period admin</field>
+        <field name="model_id" ref="model_incentive_period"/>
+        <field name="group_id" ref="group_incentive_admin"/>
+        <field name="operation">crud</field>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="access_incentive_period_reviewer" model="ir.access">
+        <field name="name">incentive.period reviewer</field>
+        <field name="model_id" ref="model_incentive_period"/>
+        <field name="group_id" ref="group_incentive_reviewer"/>
+        <field name="operation">r</field>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="access_incentive_period_anomaly_admin" model="ir.access">
+        <field name="name">incentive.period.anomaly admin</field>
+        <field name="model_id" ref="model_incentive_period_anomaly"/>
+        <field name="group_id" ref="group_incentive_admin"/>
+        <field name="operation">crud</field>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="access_incentive_period_anomaly_reviewer" model="ir.access">
+        <field name="name">incentive.period.anomaly reviewer</field>
+        <field name="model_id" ref="model_incentive_period_anomaly"/>
+        <field name="group_id" ref="group_incentive_reviewer"/>
+        <field name="operation">r</field>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="incentive_period_view_list" model="ir.ui.view">
+        <field name="name">incentive.period.list</field>
+        <field name="model">incentive.period</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="state == 'locked'" decoration-info="state == 'frozen'">
+                <field name="name"/>
+                <field name="date_from"/>
+                <field name="date_to"/>
+                <field name="state" widget="badge"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="incentive_period_view_form" model="ir.ui.view">
+        <field name="name">incentive.period.form</field>
+        <field name="model">incentive.period</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_preview" type="object" string="Run preview"
+                        invisible="not id or state == 'locked'" groups="sales_and_pos_commission_first_end_to_end_slice.group_incentive_admin"/>
+                    <button name="action_freeze" type="object" string="Freeze" class="btn-primary"
+                        invisible="not id or state != 'open'" groups="sales_and_pos_commission_first_end_to_end_slice.group_incentive_admin"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <h1><field name="name" readonly="id"/></h1>
+                    <group>
+                        <group>
+                            <field name="date_from" readonly="id"/>
+                            <field name="date_to" readonly="id"/>
+                            <field name="company_id" readonly="id" groups="base.group_multi_company"/>
+                        </group>
+                        <group>
+                            <field name="frozen_on" invisible="not frozen_on"/>
+                            <field name="locked_on" invisible="not locked_on"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Anomalies" name="anomalies">
+                            <field name="anomaly_ids">
+                                <list>
+                                    <field name="kind"/>
+                                    <field name="res_model"/>
+                                    <field name="res_id"/>
+                                    <field name="text"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="incentive_period_action" model="ir.actions.act_window">
+        <field name="name">Periods</field>
+        <field name="res_model">incentive.period</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create the first period</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_incentive_period" name="Periods" parent="menu_incentive_close" sequence="10"
+        action="incentive_period_action"/>
+</odoo>
