@@ -1,7 +1,7 @@
 from calendar import monthrange
 from datetime import date, timedelta
 
-from psycopg2 import IntegrityError
+from psycopg2.errors import UniqueViolation
 
 from odoo.tools import mute_logger
 
@@ -19,10 +19,13 @@ def _create_period(env, company, values: dict):
     try:
         with env.cr.savepoint(), mute_logger('odoo.sql_db'):
             return env['incentive.period'].create(values)
-    except IntegrityError:
-        return env['incentive.period'].search([
+    except UniqueViolation:
+        existing = env['incentive.period'].search([
             ('company_id', '=', company.id), ('date_from', '=', values['date_from']),
             ('date_to', '=', values['date_to'])], limit=1)
+        if not existing:
+            raise
+        return existing
 
 
 def target_period(env, company, day: date):

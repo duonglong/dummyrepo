@@ -1,5 +1,7 @@
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 from typing import Callable
+
+import pytz
 
 from odoo import fields
 
@@ -27,8 +29,13 @@ def detect_missing_attribution(period) -> list[dict]:
 
     Requirements: FR-SAP-0048
     """
-    start = fields.Datetime.to_datetime(period.date_from)
-    end = fields.Datetime.to_datetime(period.date_to) + timedelta(days=1)
+    # days are the company's own: midnight in its timezone, stored as UTC like date_order
+    zone = pytz.timezone(period.company_id.partner_id.tz or 'UTC')
+
+    def utc_midnight(day):
+        return zone.localize(datetime.combine(day, time.min)).astimezone(pytz.utc).replace(tzinfo=None)
+    start = utc_midnight(period.date_from)
+    end = utc_midnight(period.date_to + timedelta(days=1))
     # The caller may run the preview without any POS right: only ids of the period's own company are
     # read, after the caller's right to change the period was checked.
     orders = period.env['pos.order'].sudo().search([
@@ -55,8 +62,8 @@ def preview(period):
     Requirements: FR-SAP-0048
     """
     period.check_access('write')
-    if period.state == 'locked':
-        raise IncentiveRefusal(period.env._('A locked period cannot be previewed.'), 'period_locked')
+    if period.state != 'open':
+        raise IncentiveRefusal(period.env._('Only an open period can be previewed.'), 'period_not_open')
     period.anomaly_ids.unlink()
     values = [dict(found, period_id=period.id) for detector in DETECTORS for found in detector(period)]
     return period.env['incentive.period.anomaly'].create(values)

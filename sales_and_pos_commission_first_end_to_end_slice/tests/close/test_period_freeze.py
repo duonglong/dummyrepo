@@ -4,7 +4,7 @@ Requirements: FR-SAP-0048
 """
 from datetime import date
 
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 from odoo.tests import Form, tagged
 
 from ..common_m2 import M2Common, service
@@ -23,13 +23,24 @@ class TestPeriodFreeze(M2Common):
         self.assertEqual(set(december.anomaly_ids.mapped('kind')), {'missing_attribution'})
 
     def test_buttons_preview_then_freeze(self):
-        """The Form helper opens the period; the buttons themselves are pressed in the screen review."""
+        """The Form helper opens the period and the button methods run as the admin; pressing the buttons is
+        left to the screen review, a reviewer is refused."""
         december = self._period(2026, 12)
-        form = Form(december.with_user(self.adm))
-        self.assertEqual(form.state, 'open')
+        self._paid_pos_order_no_employee(day='2026-12-03')
+        self.assertEqual(Form(december.with_user(self.adm)).state, 'open')
+        december.with_user(self.adm).action_preview()
+        self.assertEqual(december.anomaly_count, 1)
+        with self.assertRaises(AccessError):
+            december.with_user(self.reviewer).action_freeze()
         december.with_user(self.adm).action_freeze()
         self.assertEqual(december.state, 'frozen')
         self.assertTrue(december.frozen_on)
+
+    def test_preview_of_a_frozen_period_is_refused(self):
+        december = self._period(2026, 12)
+        service('close.period').freeze(december)
+        with self.assertRaises(UserError):
+            service('close.period').preview(december)
 
     def test_registered_detector_adds_its_anomalies(self):
         december = self._period(2026, 12)
