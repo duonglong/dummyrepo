@@ -80,14 +80,42 @@ class TestAssignmentOverlap(TargetCommon):
         with self.assertRaises(ValidationError):
             second.write({'measure': 'amount'})
 
-    def test_a_plan_without_proration_gives_the_whole_target(self):
-        """Requirements: FR-SAP-0006."""
-        plan = self.env['incentive.plan'].create({'name': 'No proration plan', 'company_id': self.company.id})
-        self.env['incentive.plan.version'].create({
+    def _plan_version(self, proration=None):
+        plan = self.env['incentive.plan'].create({'name': 'Plan', 'company_id': self.company.id})
+        vals = {
             'plan_id': plan.id, 'number': 1, 'date_start': date(2026, 1, 1), 'milestone': 'inv_posted',
-            'basis': 'invoiced', 'recovery_method': 'carry_forward'})
+            'basis': 'invoiced', 'recovery_method': 'carry_forward'}
+        if proration is not None:
+            vals['proration'] = proration
+        version = self.env['incentive.plan.version'].create(vals)
+        return plan, version
+
+    def _prorated(self, plan):
         target = self._employee_target(self.anna, 'Planned', date(2026, 12, 1), date(2026, 12, 31), plan_id=plan.id)
-        assignment = self._assign(target, self.anna, date(2026, 12, 17), date(2026, 12, 31))
+        return self._assign(target, self.anna, date(2026, 12, 17), date(2026, 12, 31))
+
+    def test_a_new_plan_version_prorates_by_default(self):
+        """Requirements: FR-SAP-0006."""
+        plan, version = self._plan_version()
+        self.assertTrue(version.proration)
+        version._apply_state({'state': 'approved'})
+        self.assertEqual(self._prorated(plan).prorated_value, 1500.0)
+
+    def test_an_approved_version_without_proration_gives_the_whole_target(self):
+        """Requirements: FR-SAP-0006."""
+        plan, version = self._plan_version(proration=False)
+        version._apply_state({'state': 'approved'})
+        assignment = self._prorated(plan)
         self.assertEqual(assignment.prorated_value, 3100.0)
-        plan.version_ids.write({'proration': True})
+        version._apply_state({'proration': True})
         self.assertEqual(assignment.prorated_value, 1500.0)
+
+    def test_a_draft_version_does_not_switch_proration_off(self):
+        """Requirements: FR-SAP-0006."""
+        plan, _version = self._plan_version(proration=False)
+        self.assertEqual(self._prorated(plan).prorated_value, 1500.0)
+
+    def test_a_copy_keeps_the_proration_choice(self):
+        """Requirements: FR-SAP-0006."""
+        _plan, version = self._plan_version(proration=False)
+        self.assertFalse(version.copy().proration)

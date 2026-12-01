@@ -105,7 +105,9 @@ class IncentivePlanVersion(models.Model):
         'pos.config', 'incentive_plan_version_excl_pos_config_rel', 'version_id', 'pos_config_id',
         string='Excluded Stores')
     staged_release = fields.Boolean(help="Release the earning in steps as the customer pays.")
-    proration = fields.Boolean(help="Prorate eligibility by the employee's assignment dates.")
+    proration = fields.Boolean(
+        default=True, help="Prorate targets and eligibility by the assignment dates in calendar days. "
+                           "A new version starts with it on; a copy keeps the choice of the version it copies.")
 
     # Attribution
     precedence_ids = fields.One2many('incentive.plan.precedence', 'version_id', string='Credit Order', copy=True)

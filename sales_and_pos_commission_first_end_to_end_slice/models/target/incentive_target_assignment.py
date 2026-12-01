@@ -4,6 +4,7 @@ from odoo.tools import float_compare
 
 from odoo.addons.sales_and_pos_commission_first_end_to_end_slice.services.calc import money, prorate
 
+APPROVED_STATES = ('approved', 'scheduled', 'active', 'suspended', 'expired')
 ASSIGNEE_FIELD = {'employee': 'employee_id', 'team': 'team_id', 'store': 'pos_config_id'}
 FULL_ALLOCATION = 100.0
 
@@ -50,22 +51,35 @@ class IncentiveTargetAssignment(models.Model):
             assignment.date_to = assignment.date_to or assignment.target_id.date_to
 
     @api.depends('target_id.target_amount', 'target_id.date_from', 'target_id.date_to',
-                 'target_id.currency_id', 'target_id.plan_id.version_ids.proration', 'date_from', 'date_to')
+                 'target_id.currency_id', 'target_id.plan_id.version_ids.proration',
+                 'target_id.plan_id.version_ids.state', 'target_id.plan_id.version_ids.date_start',
+                 'target_id.plan_id.version_ids.date_end', 'date_from', 'date_to')
     def _compute_prorated_value(self):
         for assignment in self:
             target = assignment.target_id
             if not (target and assignment.date_from and assignment.date_to):
                 assignment.prorated_value = 0.0
                 continue
-            versions = target.plan_id.version_ids
-            if versions and not versions.filtered('proration'):
-                # the plan says no proration: the assignee carries the whole target
+            version = assignment._proration_version()
+            if version and not version.proration:
+                # the plan version covering the target says no proration: the assignee carries the whole target
                 assignment.prorated_value = target.target_amount
                 continue
             share = prorate.prorate(
                 money.to_decimal(target.target_amount), (target.date_from, target.date_to),
                 (assignment.date_from, assignment.date_to))
             assignment.prorated_value = target.currency_id.round(float(share)) if target.currency_id else float(share)
+
+    def _proration_version(self):
+        """The one approved plan version of the target's plan that covers the target's first day, or none.
+
+        Requirements: FR-SAP-0006
+        """
+        self.ensure_one()
+        start = self.target_id.date_from
+        covering = self.target_id.plan_id.version_ids.filtered(
+            lambda v: v.state in APPROVED_STATES and v.date_start <= start and (not v.date_end or v.date_end >= start))
+        return covering.sorted(lambda v: (v.date_start, v.number), reverse=True)[:1]
 
     @api.depends('target_id.name', 'assignee_type', 'employee_id', 'team_id', 'pos_config_id')
     def _compute_display_name(self):
