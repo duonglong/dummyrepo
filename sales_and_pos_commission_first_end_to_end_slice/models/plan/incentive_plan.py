@@ -5,13 +5,13 @@ from odoo.addons.sales_and_pos_commission_first_end_to_end_slice.services.base.e
 from odoo.addons.sales_and_pos_commission_first_end_to_end_slice.services.plan.lifecycle import FROZEN_STATES
 
 # plan settings that change what an approved version pays
-PLAN_TERM_FIELDS = ('company_id', 'currency_id', 'channel', 'calculation_frequency', 'settlement_frequency')
+PLAN_TERM_FIELDS = ('company_id', 'currency_id', 'channel')
 
 
 class IncentivePlan(models.Model):
-    """Header of an incentive plan: owner, company, currency, channel and frequencies.
+    """Header of an incentive plan: owner, company, currency and channel.
 
-    Requirements: FR-SAP-0009
+    Requirements: FR-SAP-0009, FR-SAP-069
     """
     _name = 'incentive.plan'
     _description = 'Incentive Plan'
@@ -45,12 +45,6 @@ class IncentivePlan(models.Model):
         'res.currency', required=True, ondelete='restrict',
         compute='_compute_currency_id', store=True, readonly=False, precompute=True,
         help="The currency of every amount in the plan's versions.")
-    calculation_frequency = fields.Selection(
-        [('daily', 'Daily'), ('weekly', 'Weekly'), ('monthly', 'Monthly')],
-        required=True, default='daily', help="How often earnings are calculated.")
-    settlement_frequency = fields.Selection(
-        [('monthly', 'Monthly'), ('quarterly', 'Quarterly')],
-        required=True, default='monthly', help="How often earnings are settled in a statement.")
     version_ids = fields.One2many('incentive.plan.version', 'plan_id', string='Versions')
     active_version_id = fields.Many2one(
         'incentive.plan.version', string='Active Version', compute='_compute_active_version_id', store=True)
@@ -121,18 +115,18 @@ class IncentivePlan(models.Model):
         return plans
 
     def write(self, vals):
-        """Refuse a change of company, currency, channel or frequencies once a version is approved.
+        """Refuse a change of company, currency or channel once a version is approved.
 
-        Requirements: FR-SAP-0010, BR-SAP-0007
+        Requirements: FR-SAP-0010, FR-SAP-069, BR-SAP-0007
         """
-        frozen = self.filtered(lambda plan: plan.version_ids.filtered(lambda version: version.state in FROZEN_STATES))
+        frozen = self.filtered(lambda plan: plan.version_ids.filtered(lambda version: version.approved_at))
         before = {plan.id: plan._term_values() for plan in frozen}
         result = super().write(vals)
         # compared after the write: a stored compute (channel from the template, currency from the company)
         # can change a term without the key being in vals
         if any(plan._term_values() != before[plan.id] for plan in frozen):
             raise IncentiveRefusal(
-                self.env._("A plan with approved versions cannot change this way. Create a new version instead."),
+                self.env._("The company, currency and channel of a plan with approved versions cannot change. Create a new plan instead."),
                 'version_immutable')
         return result
 

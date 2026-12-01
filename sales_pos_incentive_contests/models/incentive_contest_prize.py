@@ -1,5 +1,6 @@
 from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
+from .incentive_contest import MONEY_GROUPS
 
 AWARD_TYPES = [
     ('points', 'Points'),
@@ -10,7 +11,7 @@ AWARD_TYPES = [
 
 
 class IncentiveContestPrize(models.Model):
-    """Requirements: FR-SAP2-0016. A prize by rank range or milestone with its cost."""
+    """Requirements: FR-SAP2-0016, FR-SAP2-0026, NFR-SAP2-0002. A prize by rank range or milestone with its cost."""
     _name = 'incentive.contest.prize'
     _description = 'Contest prize'
     _check_company_auto = True
@@ -25,8 +26,8 @@ class IncentiveContestPrize(models.Model):
         'incentive.contest.milestone', ondelete='restrict', check_company=True,
         domain="[('contest_id', '=', contest_id)]")
     award_type = fields.Selection(AWARD_TYPES, required=True)
-    amount = fields.Monetary(currency_field='currency_id')
-    cost_value = fields.Monetary(currency_field='currency_id')
+    amount = fields.Monetary(currency_field='currency_id', groups=MONEY_GROUPS)
+    cost_value = fields.Monetary(currency_field='currency_id', groups=MONEY_GROUPS)
     points = fields.Integer()
     badge_name = fields.Char(translate=True)
     description = fields.Char(translate=True)
@@ -35,7 +36,7 @@ class IncentiveContestPrize(models.Model):
         'res.company', related='contest_id.company_id', store=True, index=True)
     rank_count = fields.Integer(compute='_compute_rank_count')
     cost = fields.Monetary(
-        compute='_compute_cost', currency_field='currency_id',
+        compute='_compute_cost', currency_field='currency_id', groups=MONEY_GROUPS,
         help='Budget cost of the prize for one winner: the amount of a cash prize, the cost value of a '
              'non-cash recognition, nothing for points and badges.')
 
