@@ -142,9 +142,12 @@ class TestPlacementAcceptance(PeriodCommon):
         self.assertEqual(placed.date_from, date(2027, 2, 1))
 
     def test_periods_of_another_company_are_never_returned(self):
+        company_b = self.env['res.company'].create({'name': 'Period Company B'})
+        own = self._period(2026, 12)
         other = self.env['incentive.period'].create({
-            'name': '2026-12 B', 'company_id': self.company_b.id,
+            'name': '2026-12 B', 'company_id': company_b.id,
             'date_from': date(2026, 12, 1), 'date_to': date(2026, 12, 31)})
         placed = self._target_period(date(2026, 12, 10))
         self.assertNotEqual(placed, other)
+        self.assertEqual(placed, own)
         self.assertEqual(placed.company_id, self.company)
