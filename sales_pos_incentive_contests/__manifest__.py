@@ -6,5 +6,7 @@
     'category': 'Sales/Point of Sale',
     'license': 'LGPL-3',
     'depends': ['sales_and_pos_commission_first_end_to_end_slice'],
-    'data': [],
+    'data': [
+        'security/ir.access.csv',
+    ],
 }
