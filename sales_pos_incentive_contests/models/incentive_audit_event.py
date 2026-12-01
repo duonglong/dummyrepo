@@ -33,7 +33,9 @@ if main_app_defines('incentive.audit.event'):
         """Requirements: FR-SAP2-0016. Contest money actions in the main app's audit trail."""
         _inherit = 'incentive.audit.event'
 
-        action = fields.Selection(selection_add=CONTEST_AUDIT_ACTIONS)
+        action = fields.Selection(
+            selection_add=CONTEST_AUDIT_ACTIONS,
+            ondelete={code: 'cascade' for code, _label in CONTEST_AUDIT_ACTIONS})
 
 else:
 

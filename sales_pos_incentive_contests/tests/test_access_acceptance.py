@@ -35,6 +35,7 @@ class TestContestAccessAcceptance(TransactionCase):
         cls.e_lea = Emp.create({'name': 'Lea'})
         cls.e_dana = Emp.create({'name': 'Dana'})
         cls.e_eva = Emp.create({'name': 'Eva'})
+        cls.e_pat = Emp.create({'name': 'Pat (portal)'})
 
         def user(login, group, employee=None, configs=None, extra=None):
             groups = [env.ref('base.group_user').id] if group != 'portal' else []
@@ -61,8 +62,13 @@ class TestContestAccessAcceptance(TransactionCase):
         cls.u_adm = user('acc_adm', 'admin')
         cls.u_fin = user('acc_fin', 'reviewer')
         cls.u_det = user('acc_det', 'detail_viewer')
-        cls.u_prt = user('acc_prt', 'portal', cls.e_lea)
+        cls.u_prt = user('acc_prt', 'portal', cls.e_pat)
         cls.team.user_id = cls.u_eva
+        # a manager who belongs to company B only: owner of the company B contest
+        # (check_company refuses an owner of another company)
+        cls.u_bob = user('acc_bob', 'sales_manager', None, None, {
+            'company_id': cls.company_b.id,
+            'company_ids': [Command.set(cls.company_b.ids)]})
 
         Contest = env['incentive.contest']
         base = {
@@ -75,18 +81,19 @@ class TestContestAccessAcceptance(TransactionCase):
         cls.personal = Contest.create(dict(base, name='Personal contest', visibility='personal'))
         cls.contest_b = Contest.create(dict(
             base, name='B contest', visibility='company', company_id=cls.company_b.id,
-            pos_config_ids=[Command.clear()]))
+            owner_id=cls.u_bob.id, pos_config_ids=[Command.clear()]))
 
         Part = env['incentive.contest.participant']
-        cls.p_anna, cls.p_tom, cls.p_lea, cls.p_dana = [
+        cls.p_anna, cls.p_tom, cls.p_lea, cls.p_dana, cls.p_pat = [
             Part.create({'contest_id': cls.contest.id, 'employee_id': e.id})
-            for e in (cls.e_anna, cls.e_tom, cls.e_lea, cls.e_dana)]
+            for e in (cls.e_anna, cls.e_tom, cls.e_lea, cls.e_dana, cls.e_pat)]
         downtown_emps = cls.e_anna + cls.e_tom + cls.e_dana
         for p in (cls.p_anna, cls.p_tom, cls.p_dana):
             p.viewer_employee_ids = [Command.set(downtown_emps.ids)]
         cls.p_lea.viewer_employee_ids = [Command.set(cls.e_lea.ids)]
+        cls.p_pat.viewer_employee_ids = [Command.set(cls.e_pat.ids)]
         cls.contest.participant_employee_ids = [
-            Command.set((downtown_emps + cls.e_lea).ids)]
+            Command.set((downtown_emps + cls.e_lea + cls.e_pat).ids)]
         cls.pp_anna = Part.create({'contest_id': cls.personal.id, 'employee_id': cls.e_anna.id})
         cls.pp_tom = Part.create({'contest_id': cls.personal.id, 'employee_id': cls.e_tom.id})
         cls.pp_anna.viewer_employee_ids = [Command.set(cls.e_anna.ids)]
@@ -123,7 +130,7 @@ class TestContestAccessAcceptance(TransactionCase):
     def test_supervisors_managers_see_every_row(self):
         """Requirements: FR-SAP2-0009. Owner, supervisor in scope, admin, reviewer see every row."""
         for user in (self.u_eva, self.u_sup, self.u_adm, self.u_fin):
-            self.assertEqual(len(self._rows(user, self.contest)), 4, user.login)
+            self.assertEqual(len(self._rows(user, self.contest)), 5, user.login)
             self.assertEqual(len(self._rows(user, self.personal)), 2, user.login)
 
     def test_rows_have_no_money(self):
@@ -134,7 +141,7 @@ class TestContestAccessAcceptance(TransactionCase):
     def test_portal_reads_only_own_row(self):
         """Requirements: NFR-SAP2-0002. Portal staff read only their own participant row."""
         rows = self._rows(self.u_prt, self.contest)
-        self.assertEqual(rows, self.e_lea)
+        self.assertEqual(rows, self.e_pat)
         with self.assertRaises(AccessError):
             self.p_anna.with_user(self.u_prt).read(['rank'])
 
