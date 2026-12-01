@@ -11,6 +11,7 @@ from . import test_sales_gates_acceptance
 from . import test_pools_overrides_acceptance
 from . import test_attainment_acceptance
 from . import test_draw_recovery_acceptance
+from . import test_plan_rework_acceptance
 
 
 def _import_area_tests():
