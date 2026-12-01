@@ -147,6 +147,8 @@
                             <group>
                                 <group>
                                     <field name="milestone"/>
+                                    <field name="calculation_frequency" readonly="state not in ('draft', 'testing')"/>
+                                    <field name="settlement_frequency" readonly="state not in ('draft', 'testing')"/>
                                     <field name="basis"/>
                                     <field name="gross_or_net"/>
                                     <field name="include_delivery"/>

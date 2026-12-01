@@ -93,7 +93,7 @@ class TestPlanSettings(PlanCommon):
 
     def test_plan_terms_frozen_once_a_version_is_approved(self):
         self._approved(self._version())
-        for vals in ({'channel': 'pos'}, {'calculation_frequency': 'weekly'}, {'currency_id': self.env.ref('base.EUR').id}):
+        for vals in ({'channel': 'pos'}, {'currency_id': self.env.ref('base.EUR').id}):
             with self.assertRaises(UserError, msg=str(vals)) as caught:
                 self.plan.with_user(self.u_bob).write(vals)
             self.assertEqual(code_of(caught.exception), 'version_immutable')
@@ -129,3 +129,11 @@ class TestPlanSettings(PlanCommon):
         self.assertEqual(form.save().rule_count, 0)
         self._version(plan=self.plan)
         self.assertEqual(self.plan.rule_count, 1)
+
+    def test_frozen_plan_refusal_points_to_a_new_plan(self):
+        """Requirements: FR-SAP-069."""
+        self._approved(self._version())
+        with self.assertRaises(UserError) as caught:
+            self.plan.with_user(self.u_bob).write({'channel': 'pos'})
+        self.assertIn('new plan', str(caught.exception))
+        self.assertEqual(self.plan.channel, 'sale')
