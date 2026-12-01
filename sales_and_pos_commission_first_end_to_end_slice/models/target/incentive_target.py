@@ -4,7 +4,7 @@ from odoo.exceptions import ValidationError
 from odoo.addons.sales_and_pos_commission_first_end_to_end_slice.services.base.exceptions import IncentiveRefusal
 from odoo.addons.sales_and_pos_commission_first_end_to_end_slice.services.target import publish as publish_service
 from odoo.addons.sales_and_pos_commission_first_end_to_end_slice.services.target.publish import (
-    TARGET_SERVICE_CONTEXT_KEY,
+    TARGET_SERVICE_CONTEXT_KEY, TARGET_SERVICE_TOKEN,
 )
 
 # fields only the publish service writes
@@ -90,6 +90,14 @@ class IncentiveTarget(models.Model):
         if self.filtered(lambda target: not target.measure):
             raise ValidationError(self.env._("A measure is required."))
 
+    @api.constrains('measure')
+    def _check_assignments_on_measure(self):
+        """A new measure is checked against the assignments of the target for overlap again.
+
+        Requirements: FR-SAP-0005
+        """
+        self.assignment_ids._check_overlap()
+
     @api.constrains('level', 'region_id', 'pos_config_id', 'team_id', 'employee_id')
     def _check_level_reference(self):
         """Refuse a target whose level names a store, region, team or employee it does not carry.
@@ -113,8 +121,11 @@ class IncentiveTarget(models.Model):
         if self.filtered(lambda target: target.date_to < target.date_from):
             raise ValidationError(self.env._("The target period cannot end before it starts."))
 
+    def _is_service_call(self):
+        return self.env.context.get(TARGET_SERVICE_CONTEXT_KEY) is TARGET_SERVICE_TOKEN
+
     def _refuse_service_fields(self, vals):
-        if not self.env.context.get(TARGET_SERVICE_CONTEXT_KEY) and set(vals) & set(SERVICE_FIELDS):
+        if not self._is_service_call() and set(vals) & set(SERVICE_FIELDS):
             raise IncentiveRefusal(
                 self.env._("The state and version of a target change through Publish and Revise."), 'target_service')
 
@@ -124,12 +135,12 @@ class IncentiveTarget(models.Model):
 
         Requirements: FR-SAP-0001, FR-SAP-0004
         """
-        if not self.env.context.get(TARGET_SERVICE_CONTEXT_KEY):
+        if not self._is_service_call():
             for vals in vals_list:
                 self._refuse_service_fields({key: value for key, value in vals.items()
                                              if key not in ('state', 'version_no') or value not in ('draft', 1)})
         targets = super().create(vals_list)
-        if not self.env.context.get(TARGET_SERVICE_CONTEXT_KEY) and targets.filtered(
+        if not self._is_service_call() and targets.filtered(
                 lambda target: target.state != 'draft' or target.published_at or target.approver_id):
             raise IncentiveRefusal(self.env._("A new target starts as a draft."), 'target_service')
         return targets
@@ -142,7 +153,7 @@ class IncentiveTarget(models.Model):
         self._refuse_service_fields(vals)
         locked = self.filtered(lambda target: target.state != 'draft')
         if locked and set(vals) - set(EDITABLE_WHEN_PUBLISHED) and not (
-                self.env.context.get(TARGET_SERVICE_CONTEXT_KEY) and set(vals) == {'state'}):
+                self._is_service_call() and vals == {'state': 'superseded'}):
             raise IncentiveRefusal(
                 self.env._("A published version cannot change. Revise it to create a new version."), 'target_published')
         return super().write(vals)

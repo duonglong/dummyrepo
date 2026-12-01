@@ -9,6 +9,10 @@ from odoo.tests import Form, tagged
 
 from odoo.addons.sales_and_pos_commission_first_end_to_end_slice.services.base.exceptions import IncentiveRefusal
 
+from odoo.addons.sales_and_pos_commission_first_end_to_end_slice.services.target.publish import (
+    TARGET_SERVICE_CONTEXT_KEY, TARGET_SERVICE_TOKEN,
+)
+
 from ..test_targets_acceptance import TargetCommon, service
 
 
@@ -37,7 +41,7 @@ class TestTargetPublish(TargetCommon):
         target = self._store_target()
         target.action_publish()
         revision = service('target.publish').revise(target, 45000.0, date(2026, 12, 15), 'Works')['revision']
-        revision.with_context(incentive_target_service=True).write({'revision_reason': False})
+        revision.with_context(**{TARGET_SERVICE_CONTEXT_KEY: TARGET_SERVICE_TOKEN}).write({'revision_reason': False})
         with self.assertRaises(IncentiveRefusal):
             revision.action_publish()
 
@@ -74,3 +78,15 @@ class TestTargetPublish(TargetCommon):
         target.action_publish()
         self.assertTrue(self.env['incentive.audit.event'].search([
             ('res_model', '=', 'incentive.target'), ('res_id', '=', target.id), ('action', '=', 'target_changed')]))
+
+    def test_a_forged_service_key_does_not_unlock_a_published_version(self):
+        target = self._store_target()
+        target.action_publish()
+        forged = target.with_context(incentive_target_service=True)
+        with self.assertRaises(IncentiveRefusal):
+            forged.write({'state': 'draft'})
+        with self.assertRaises(IncentiveRefusal):
+            forged.env['incentive.target'].create({
+                'name': 'Forged', 'company_id': self.company.id, 'level': 'company', 'measure': 'amount',
+                'date_from': date(2026, 12, 1), 'date_to': date(2026, 12, 31), 'target_amount': 1.0,
+                'state': 'published', 'approver_id': self.env.user.id})

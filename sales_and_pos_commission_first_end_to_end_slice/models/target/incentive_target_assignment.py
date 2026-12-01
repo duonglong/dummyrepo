@@ -50,12 +50,17 @@ class IncentiveTargetAssignment(models.Model):
             assignment.date_to = assignment.date_to or assignment.target_id.date_to
 
     @api.depends('target_id.target_amount', 'target_id.date_from', 'target_id.date_to',
-                 'target_id.currency_id', 'date_from', 'date_to')
+                 'target_id.currency_id', 'target_id.plan_id.version_ids.proration', 'date_from', 'date_to')
     def _compute_prorated_value(self):
         for assignment in self:
             target = assignment.target_id
             if not (target and assignment.date_from and assignment.date_to):
                 assignment.prorated_value = 0.0
+                continue
+            versions = target.plan_id.version_ids
+            if versions and not versions.filtered('proration'):
+                # the plan says no proration: the assignee carries the whole target
+                assignment.prorated_value = target.target_amount
                 continue
             share = prorate.prorate(
                 money.to_decimal(target.target_amount), (target.date_from, target.date_to),

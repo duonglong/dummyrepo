@@ -71,3 +71,23 @@ class TestAssignmentOverlap(TargetCommon):
         seen = self.env['incentive.target.assignment'].with_user(self.cashier_user).search([])
         self.assertEqual(seen, own)
         self.assertIn(other, self.env['incentive.target.assignment'].with_user(self.adm).search([]))
+
+    def test_changing_the_measure_of_a_target_checks_the_overlap(self):
+        """Requirements: FR-SAP-0005."""
+        _target, _first = self._full(self.anna, 'First')
+        second = self._employee_target(self.anna, 'Second', date(2026, 12, 1), date(2026, 12, 31), measure='quantity')
+        self._assign(second, self.anna, date(2026, 12, 1), date(2026, 12, 31))
+        with self.assertRaises(ValidationError):
+            second.write({'measure': 'amount'})
+
+    def test_a_plan_without_proration_gives_the_whole_target(self):
+        """Requirements: FR-SAP-0006."""
+        plan = self.env['incentive.plan'].create({'name': 'No proration plan', 'company_id': self.company.id})
+        self.env['incentive.plan.version'].create({
+            'plan_id': plan.id, 'number': 1, 'date_start': date(2026, 1, 1), 'milestone': 'inv_posted',
+            'basis': 'invoiced', 'recovery_method': 'carry_forward'})
+        target = self._employee_target(self.anna, 'Planned', date(2026, 12, 1), date(2026, 12, 31), plan_id=plan.id)
+        assignment = self._assign(target, self.anna, date(2026, 12, 17), date(2026, 12, 31))
+        self.assertEqual(assignment.prorated_value, 3100.0)
+        plan.version_ids.write({'proration': True})
+        self.assertEqual(assignment.prorated_value, 1500.0)

@@ -51,9 +51,9 @@
         <field name="arch" type="xml">
             <form>
                 <header>
-                    <button name="action_publish" string="Publish" type="object" class="btn-primary"
+                    <button name="action_publish" groups="sales_and_pos_commission_first_end_to_end_slice.group_incentive_admin" string="Publish" type="object" class="btn-primary"
                         invisible="state != 'draft' or not id"/>
-                    <button name="action_revise" string="Revise" type="object"
+                    <button name="action_revise" groups="sales_and_pos_commission_first_end_to_end_slice.group_incentive_admin" string="Revise" type="object"
                         invisible="state != 'published'"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,published"/>
                 </header>

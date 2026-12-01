@@ -7,8 +7,9 @@ from odoo import fields
 from odoo.addons.sales_and_pos_commission_first_end_to_end_slice.services.base import audit
 from odoo.addons.sales_and_pos_commission_first_end_to_end_slice.services.base.exceptions import IncentiveRefusal
 
-# the models writing the version fields of a target pass this key; nobody else may write them
+# the service passes this key with this token; a client cannot build the token, so nobody else may write the version fields
 TARGET_SERVICE_CONTEXT_KEY = 'incentive_target_service'
+TARGET_SERVICE_TOKEN = object()
 
 
 def publish(target: "incentive.target") -> "incentive.target":
@@ -20,7 +21,7 @@ def publish(target: "incentive.target") -> "incentive.target":
     version it replaces. Raises IncentiveRefusal codes 'not_draft' and 'reason_required'.
     """
     env = target.env
-    service_env = target.with_context(**{TARGET_SERVICE_CONTEXT_KEY: True})
+    service_env = target.with_context(**{TARGET_SERVICE_CONTEXT_KEY: TARGET_SERVICE_TOKEN})
     for record in service_env:
         if record.state != 'draft':
             raise IncentiveRefusal(env._("Only a draft target can be published."), 'not_draft')
@@ -59,7 +60,7 @@ def revise(target: "incentive.target", new_value: float, effective_date, reason:
         raise IncentiveRefusal(env._("A revision needs an effective date."), 'date_required')
     if target.with_context(active_test=False).search_count([('previous_version_id', '=', target.id)]):
         raise IncentiveRefusal(env._("This version already has a revision."), 'already_revised')
-    revision = target.with_context(**{TARGET_SERVICE_CONTEXT_KEY: True}).copy({
+    revision = target.with_context(**{TARGET_SERVICE_CONTEXT_KEY: TARGET_SERVICE_TOKEN}).copy({
         'name': target.name,
         'target_amount': new_value,
         'previous_version_id': target.id,
