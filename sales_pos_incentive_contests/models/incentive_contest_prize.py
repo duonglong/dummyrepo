@@ -11,7 +11,7 @@ AWARD_TYPES = [
 
 
 class IncentiveContestPrize(models.Model):
-    """Requirements: FR-SAP2-0016. A prize by rank range or milestone with its cost."""
+    """Requirements: FR-SAP2-0016, FR-SAP2-0026, NFR-SAP2-0002. A prize by rank range or milestone with its cost."""
     _name = 'incentive.contest.prize'
     _description = 'Contest prize'
     _check_company_auto = True

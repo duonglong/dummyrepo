@@ -5,6 +5,7 @@ from datetime import timedelta
 
 from .incentive_audit_event import main_app_defines
 
+# Requirements: FR-SAP2-0026 - money fields are readable only by these groups.
 MONEY_GROUPS = ','.join(
     'sales_and_pos_commission_first_end_to_end_slice.group_incentive_' + name
     for name in ('supervisor', 'sales_manager', 'admin', 'reviewer', 'detail_viewer'))
@@ -48,7 +49,7 @@ if not main_app_defines('incentive.attribution.role'):
 
 
 class IncentiveContest(models.Model):
-    """Requirements: FR-SAP2-0001, FR-SAP2-0016, FR-SAP2-0023, FR-SAP2-0025, NFR-SAP2-0005.
+    """Requirements: FR-SAP2-0001, FR-SAP2-0016, FR-SAP2-0023, FR-SAP2-0025, FR-SAP2-0026, NFR-SAP2-0002, NFR-SAP2-0005.
 
     A time-bound contest on top of the base plans: dates, scope, measure, prizes and budget.
     """
