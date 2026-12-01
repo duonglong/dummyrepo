@@ -8,11 +8,15 @@
     'data': [
         'security/incentive_groups.xml',
         'security/base/ir.access.csv',
+        'security/plan/ir.access.csv',
         'data/base_data.xml',
+        'data/plan_templates.xml',
         'views/base/attribution_role_views.xml',
         'views/base/audit_event_views.xml',
         'views/base/reason_code_views.xml',
         'views/base/res_users_views.xml',
         'views/base/menus.xml',
+        'views/plan/plan_views.xml',
+        'views/plan/plan_version_views.xml',
     ],
 }
