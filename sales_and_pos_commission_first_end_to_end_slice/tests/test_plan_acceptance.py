@@ -35,6 +35,10 @@ class PlanCommon(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        # FR-SAP-0017: a flat percentage rule with no cap is refused at approval on a plan with no
+        # budget. Every version of these fixtures (also those of the classes that extend this one)
+        # therefore gets a plan budget by default, so approving a plain 2% rule stays approvable.
+        cls.env = cls.env(context=dict(cls.env.context, default_budget_amount=1000000.0))
         env = cls.env
         cls.company = env.company
         cls.u_bob = cls._user('pl_bob', 'admin')
@@ -63,7 +67,7 @@ class PlanCommon(TransactionCase):
         version = self.env['incentive.plan.version'].with_user(author).create({
             'plan_id': (plan or self.plan).id, 'number': number,
             'date_start': date_start, 'date_end': date_end,
-            'milestone': 'inv_posted', 'basis': 'invoiced',
+            'milestone': 'inv_posted', 'basis': 'invoiced', 'budget_amount': 1000000.0,
             'recovery_method': 'carry_forward'})
         if rules:
             self.env['incentive.rule'].with_user(author).create({

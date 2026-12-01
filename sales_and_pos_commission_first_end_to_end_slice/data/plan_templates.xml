@@ -14,6 +14,8 @@
         <field name="number">1</field>
         <field name="date_start">2026-01-01</field>
         <field name="author_id" ref="base.user_root"/>
+        <field name="calculation_frequency">daily</field>
+        <field name="settlement_frequency">monthly</field>
         <field name="milestone">pos_paid</field>
         <field name="basis">order_amount</field>
         <field name="recovery_method">carry_forward</field>
@@ -42,6 +44,8 @@
         <field name="number">1</field>
         <field name="date_start">2026-01-01</field>
         <field name="author_id" ref="base.user_root"/>
+        <field name="calculation_frequency">daily</field>
+        <field name="settlement_frequency">monthly</field>
         <field name="milestone">pos_paid</field>
         <field name="basis">order_amount</field>
         <field name="recovery_method">carry_forward</field>
@@ -70,6 +74,8 @@
         <field name="number">1</field>
         <field name="date_start">2026-01-01</field>
         <field name="author_id" ref="base.user_root"/>
+        <field name="calculation_frequency">daily</field>
+        <field name="settlement_frequency">monthly</field>
         <field name="milestone">inv_posted</field>
         <field name="basis">invoiced</field>
         <field name="recovery_method">carry_forward</field>
@@ -98,6 +104,8 @@
         <field name="number">1</field>
         <field name="date_start">2026-01-01</field>
         <field name="author_id" ref="base.user_root"/>
+        <field name="calculation_frequency">daily</field>
+        <field name="settlement_frequency">monthly</field>
         <field name="milestone">so_confirmed</field>
         <field name="basis">order_amount</field>
         <field name="recovery_method">carry_forward</field>
@@ -126,6 +134,8 @@
         <field name="number">1</field>
         <field name="date_start">2026-01-01</field>
         <field name="author_id" ref="base.user_root"/>
+        <field name="calculation_frequency">daily</field>
+        <field name="settlement_frequency">monthly</field>
         <field name="milestone">inv_posted</field>
         <field name="basis">invoiced</field>
         <field name="recovery_method">carry_forward</field>
@@ -154,6 +164,8 @@
         <field name="number">1</field>
         <field name="date_start">2026-01-01</field>
         <field name="author_id" ref="base.user_root"/>
+        <field name="calculation_frequency">daily</field>
+        <field name="settlement_frequency">monthly</field>
         <field name="milestone">pos_paid</field>
         <field name="basis">order_amount</field>
         <field name="recovery_method">carry_forward</field>

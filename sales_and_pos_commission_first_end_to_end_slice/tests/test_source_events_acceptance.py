@@ -52,7 +52,7 @@ class TestIngestAcceptance(EventCommon):
         events = self._events(order)
         self.assertEqual(len(events), 1)
         self.assertEqual(events.state, 'pending')
-        self.assertEqual(events.event_key, 'pos.order:%d:paid' % order.id)
+        self.assertEqual(events.event_key, 'pos.order:%d:pos_paid' % order.id)
 
     def test_native_pos_flow_is_unchanged(self):
         order = self._pos_order(self.anna, [(self._product('Native item', 100.0), 1, 0.0)])

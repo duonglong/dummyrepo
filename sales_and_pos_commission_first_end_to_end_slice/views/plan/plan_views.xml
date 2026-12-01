@@ -34,8 +34,6 @@
                         <group>
                             <field name="channel"/>
                             <field name="currency_id"/>
-                            <field name="calculation_frequency"/>
-                            <field name="settlement_frequency"/>
                             <field name="active_version_id"/>
                         </group>
                     </group>
