@@ -93,12 +93,21 @@ class TestPlanSettings(PlanCommon):
 
     def test_plan_terms_frozen_once_a_version_is_approved(self):
         self._approved(self._version())
-        for vals in ({'channel': 'pos'}, {'calculation_frequency': 'weekly'}, {'currency_id': self.env.ref('base.USD').id}):
+        for vals in ({'channel': 'pos'}, {'calculation_frequency': 'weekly'}, {'currency_id': self.env.ref('base.EUR').id}):
             with self.assertRaises(UserError, msg=str(vals)) as caught:
                 self.plan.with_user(self.u_bob).write(vals)
             self.assertEqual(code_of(caught.exception), 'version_immutable')
         self.plan.with_user(self.u_bob).write({'name': 'Renamed'})
         self.assertEqual(self.plan.name, 'Renamed')
+
+    def test_changing_template_on_frozen_plan_cannot_recompute_channel(self):
+        """Q1: template_kind recomputes the stored channel past a guard that reads only the written keys."""
+        self.plan.with_user(self.u_bob).write({'template_kind': 'custom', 'channel': 'both'})
+        self._approved(self._version())
+        with self.assertRaises(UserError) as caught:
+            self.plan.with_user(self.u_bob).write({'template_kind': 'cashier'})
+        self.assertEqual(code_of(caught.exception), 'version_immutable')
+        self.assertEqual(self.plan.channel, 'both')
 
     def test_plan_with_approved_version_cannot_be_deleted_but_draft_plan_can(self):
         approved_plan = self.env['incentive.plan'].with_user(self.u_bob).create({

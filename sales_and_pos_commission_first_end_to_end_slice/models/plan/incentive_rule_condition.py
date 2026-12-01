@@ -88,9 +88,16 @@ class IncentiveRuleCondition(FrozenTermsGuard, models.Model):
                 raise ValidationError(self.env._("Choose whether all or any of the group's conditions must match."))
             if node.node_type == 'leaf' and not (node.dimension and node.operator):
                 raise ValidationError(self.env._("A condition needs what to test and how."))
-            level, ancestor = 1, node.parent_id
+            self._check_subtree(node)
+
+    def _check_subtree(self, node) -> None:
+        """Check the node and everything below it: same rule, groups only as parents, at most 3 levels."""
+        for below in self.search([('id', 'child_of', node.id)]):
+            level, ancestor = 1, below.parent_id
             while ancestor:
                 level, ancestor = level + 1, ancestor.parent_id
+            if below != node and (below.rule_id != node.rule_id or node.node_type != 'group'):
+                raise ValidationError(self.env._("A condition can only sit inside a group of the same rule."))
             if level > MAX_CONDITION_DEPTH:
                 raise ValidationError(self.env._(
                     "Conditions can be nested at most %(limit)s levels deep.", limit=MAX_CONDITION_DEPTH))

@@ -125,9 +125,20 @@ class IncentivePlan(models.Model):
 
         Requirements: FR-SAP-0010, BR-SAP-0007
         """
-        if any(name in vals for name in PLAN_TERM_FIELDS):
-            self._ensure_no_frozen_version()
-        return super().write(vals)
+        frozen = self.filtered(lambda plan: plan.version_ids.filtered(lambda version: version.state in FROZEN_STATES))
+        before = {plan.id: plan._term_values() for plan in frozen}
+        result = super().write(vals)
+        # compared after the write: a stored compute (channel from the template, currency from the company)
+        # can change a term without the key being in vals
+        if any(plan._term_values() != before[plan.id] for plan in frozen):
+            raise IncentiveRefusal(
+                self.env._("A plan with approved versions cannot change this way. Create a new version instead."),
+                'version_immutable')
+        return result
+
+    def _term_values(self) -> tuple:
+        self.ensure_one()
+        return tuple(self[name] for name in PLAN_TERM_FIELDS)
 
     def unlink(self):
         """Delete plans whose versions are all still drafts or in testing; refuse the rest.

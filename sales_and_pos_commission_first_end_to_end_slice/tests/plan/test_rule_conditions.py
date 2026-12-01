@@ -80,3 +80,31 @@ class TestRuleConditions(PlanCommon):
         group = self._node(rule, node_type='group')
         with self.assertRaises(ValidationError):
             group.write({'parent_id': group.id})
+
+    def test_moving_a_subtree_that_makes_depth_four_is_refused(self):
+        rule = self._version().rule_ids
+        top = self._node(rule, node_type='group')
+        mid = self._node(rule, top, 'group')
+        self._node(rule, mid)
+        branch = self._node(rule, node_type='group')
+        self._node(rule, self._node(rule, branch, 'group'))
+        with self.assertRaises(ValidationError) as caught:
+            branch.write({'parent_id': mid.id})
+        self.assertIn('at most 3 levels', str(caught.exception))
+
+    def test_group_turned_into_leaf_with_children_is_refused(self):
+        rule = self._version().rule_ids
+        group = self._node(rule, node_type='group')
+        self._node(rule, group)
+        with self.assertRaises(ValidationError):
+            group.write({'node_type': 'leaf', 'dimension': 'channel', 'operator': 'eq'})
+
+    def test_moving_a_group_to_another_rule_with_its_children_is_refused(self):
+        version = self._version()
+        rule = version.rule_ids
+        other = self.env['incentive.rule'].with_user(self.u_bob).create({
+            'version_id': version.id, 'name': 'Second', 'rule_type': 'flat'})
+        group = self._node(rule, node_type='group')
+        self._node(rule, group)
+        with self.assertRaises(ValidationError):
+            group.write({'rule_id': other.id})
