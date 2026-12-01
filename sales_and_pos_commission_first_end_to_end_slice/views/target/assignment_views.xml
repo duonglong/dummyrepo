@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="incentive_target_assignment_view_list" model="ir.ui.view">
+        <field name="name">incentive.target.assignment.list</field>
+        <field name="model">incentive.target.assignment</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="target_id"/>
+                <field name="assignee_type"/>
+                <field name="employee_id" required="assignee_type == 'employee'" readonly="assignee_type != 'employee'"/>
+                <field name="team_id" required="assignee_type == 'team'" readonly="assignee_type != 'team'"/>
+                <field name="pos_config_id" required="assignee_type == 'store'" readonly="assignee_type != 'store'"/>
+                <field name="date_from"/>
+                <field name="date_to"/>
+                <field name="allocation_percent"/>
+                <field name="prorated_value" sum="Total"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="state" widget="badge" decoration-muted="state == 'ended'"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="incentive_target_assignment_view_search" model="ir.ui.view">
+        <field name="name">incentive.target.assignment.search</field>
+        <field name="model">incentive.target.assignment</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="target_id"/>
+                <field name="employee_id"/>
+                <field name="team_id"/>
+                <field name="pos_config_id"/>
+                <filter name="active" string="Active" domain="[('state', '=', 'active')]"/>
+                <group>
+                    <filter name="group_target" string="Target" context="{'group_by': 'target_id'}"/>
+                    <filter name="group_assignee" string="Assignee type" context="{'group_by': 'assignee_type'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="incentive_target_assignment_action" model="ir.actions.act_window">
+        <field name="name">Assignments</field>
+        <field name="res_model">incentive.target.assignment</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No assignments yet</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_incentive_target_assignment" name="Assignments" parent="menu_incentive_targets" sequence="20"
+        action="incentive_target_assignment_action"/>
+</odoo>
