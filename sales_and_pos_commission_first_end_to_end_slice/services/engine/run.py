@@ -8,6 +8,9 @@ _logger = logging.getLogger(__name__)
 
 BATCH_LIMIT = 1000
 
+# First key of the advisory lock that lets one run per company work at a time; the second key is the company.
+ADVISORY_LOCK_NAMESPACE = 0x1AC3
+
 # {event_type: callable(env, event)}; later tasks register their handlers here. An event whose type
 # has no handler is never taken and stays pending.
 HANDLERS: dict[str, Callable] = {}
@@ -15,7 +18,7 @@ HANDLERS: dict[str, Callable] = {}
 
 @dataclass(frozen=True)
 class RunStats:
-    run_id: int
+    run_id: int | None
     done: int
     failed: int
     pending: int
@@ -35,12 +38,18 @@ def _pending_summary(env, company):
 def process_pending(env, company, limit: int = BATCH_LIMIT) -> RunStats:
     """Process up to ``limit`` (at most 1,000) pending events of ``company`` and record the run.
 
-    Events are taken with FOR UPDATE SKIP LOCKED, so two runs never take the same event. Each event
+    A transaction-level advisory lock per company serialises the runs: a second run of the company
+    returns at once with no run record. Events are taken with FOR UPDATE SKIP LOCKED, so two runs never
+    take the same event. Each event
     runs in its own savepoint: a handler that raises marks its event failed with the error and the
     others still complete.
 
     Requirements: FR-SAP-0039, NFR-SAP-0006
     """
+    env.cr.execute('SELECT pg_try_advisory_xact_lock(%s, %s)', (ADVISORY_LOCK_NAMESPACE, company.id))
+    if not env.cr.fetchone()[0]:
+        _logger.info('Incentive engine run of company %s skipped: another run holds the lock', company.id)
+        return RunStats(None, 0, 0, 0, 0)
     Event = env['incentive.source.event']
     Event.flush_model()
     # The run and event states are written by this service only: the models grant users no write,
@@ -52,8 +61,7 @@ def process_pending(env, company, limit: int = BATCH_LIMIT) -> RunStats:
         'AND event_type = ANY(%s) ORDER BY id LIMIT %s FOR UPDATE SKIP LOCKED',
         (company.id, list(HANDLERS), min(limit, BATCH_LIMIT)))
     done = failed = 0
-    for (event_id,) in env.cr.fetchall():
-        event = Event.browse(event_id)
+    for event in Event.browse([row[0] for row in env.cr.fetchall()]):
         values = {'run_id': run.id, 'attempts': event.attempts + 1}
         try:
             with env.cr.savepoint():

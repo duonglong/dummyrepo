@@ -14,7 +14,7 @@ class SaleOrder(models.Model):
         result = super().action_confirm()
         with ingest.guarded():
             for order in self:
-                ingest.record_event(self.env, 'confirmed', order, order.date_order)
+                ingest.record_event(self.env, 'so_confirmed', order, order.date_order, occurrence=True)
         return result
 
     def _action_cancel(self):
@@ -25,5 +25,5 @@ class SaleOrder(models.Model):
         result = super()._action_cancel()
         with ingest.guarded():
             for order in self:
-                ingest.record_event(self.env, 'cancelled', order, order.date_order)
+                ingest.record_event(self.env, 'so_cancelled', order, order.date_order, occurrence=True)
         return result

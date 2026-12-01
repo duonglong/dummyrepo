@@ -32,10 +32,22 @@ class IncentiveCalculationRun(models.Model):
 
     @api.model
     def _cron_engine_run(self):
-        """Process the pending events of every company the engine user may work in.
+        """Process the pending events of every company the engine user may work in, batch by batch.
+
+        Each batch is committed on its own (``_commit_progress``), so finished work survives a stop
+        and the throughput is not capped at one batch per trigger (outside a cron run there is no
+        progress to commit). A company is done when a batch took
+        no event, and the whole job stops when the cron's time budget is spent.
 
         Requirements: FR-SAP-0039
         """
         for company in self.env.user.company_ids:
             env = self.with_context(allowed_company_ids=[company.id]).env
-            engine_run.process_pending(env, company)
+            while True:
+                stats = engine_run.process_pending(env, company)
+                handled = stats.done + stats.failed
+                if not handled:
+                    break
+                if self.env.context.get('ir_cron_progress_id') and not self.env['ir.cron']._commit_progress(
+                        handled, remaining=stats.pending):
+                    return

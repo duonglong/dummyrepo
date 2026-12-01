@@ -3,8 +3,12 @@
 Requirements: FR-SAP-0039, NFR-SAP-0001, BR-SAP-0010
 """
 from datetime import date
+from unittest.mock import patch
+
+from odoo import fields
 
 from odoo.tests import tagged
+from odoo.tools import mute_logger
 
 from ..common_m2 import M2Common, service
 
@@ -38,5 +42,58 @@ class TestIngest(M2Common):
 
     def test_a_missing_date_falls_back_to_today(self):
         partner = self.env['res.partner'].create({'name': 'No date'})
-        service('engine.ingest').record_event(self.env, 'probe_nodate', partner, False)
-        self.assertTrue(self._events(partner).event_date)
+        with patch.object(fields.Date, 'today', return_value=date(2026, 12, 3)):
+            service('engine.ingest').record_event(self.env, 'probe_nodate', partner, False)
+        self.assertEqual(self._events(partner).event_date, date(2026, 12, 3))
+
+    def test_an_occurrence_event_is_numbered_after_the_first(self):
+        partner = self.env['res.partner'].create({'name': 'Occurrence'})
+        for _ in range(3):
+            service('engine.ingest').record_event(self.env, 'probe_again', partner, date(2026, 12, 2), occurrence=True)
+        keys = self._events(partner).mapped('event_key')
+        self.assertCountEqual(keys, ['res.partner:%d:probe_again%s' % (partner.id, suffix) for suffix in ('', ':1', ':2')])
+
+    def test_a_reconfirmed_sales_order_queues_a_second_confirmation(self):
+        order = self._sale_order(self.rep_user, [(self._product('Again item', 80.0), 1, 80.0, 0.0, 0.0)])
+        order.action_confirm()
+        order._action_cancel()
+        order.action_draft()
+        order.action_confirm()
+        self.assertEqual(sorted(self._events(order).mapped('event_type')), ['so_cancelled', 'so_confirmed', 'so_confirmed'])
+
+    def test_a_reposted_invoice_queues_a_second_event(self):
+        order = self._sale_order(self.rep_user, [(self._product('Repost item', 90.0), 1, 90.0, 0.0, 0.0)], confirm=True)
+        invoice = order._create_invoices()
+        invoice.action_post()
+        invoice.button_draft()
+        invoice.action_post()
+        self.assertEqual(self._events(invoice).mapped('event_type'), ['inv_posted', 'inv_posted'])
+
+    def _register(self, invoice, amount):
+        self.env['account.payment.register'].with_context(
+            active_model='account.move', active_ids=invoice.ids).create({'amount': amount})._create_payments()
+        self.env.flush_all()
+
+    def test_a_second_partial_payment_queues_its_own_event(self):
+        order = self._sale_order(self.rep_user, [(self._product('Instalment item', 2000.0), 1, 2000.0, 0.0, 0.0)], confirm=True)
+        invoice = order._create_invoices()
+        invoice.action_post()
+        self._register(invoice, 800.0)
+        self._register(invoice, 500.0)
+        keys = self._events(invoice).filtered(lambda e: e.event_type == 'payment_changed').mapped('event_key')
+        self.assertCountEqual(keys, ['account.move:%d:payment_changed:%d' % (invoice.id, cents) for cents in (120000, 70000)])
+
+    def test_a_payment_event_carries_the_amount_paid(self):
+        order = self._sale_order(self.rep_user, [(self._product('Amount item', 1000.0), 1, 1000.0, 0.0, 0.0)], confirm=True)
+        invoice = order._create_invoices()
+        invoice.action_post()
+        self._register(invoice, 400.0)
+        event = self._events(invoice).filtered(lambda e: e.event_type == 'payment_changed')
+        self.assertEqual(event.paid_amount, 400.0)
+
+    def test_a_database_error_in_the_insert_leaves_the_transaction_usable(self):
+        partner = self.env['res.partner'].create({'name': 'Broken insert'})
+        with mute_logger('odoo.addons.sales_and_pos_commission_first_end_to_end_slice'):
+            service('engine.ingest').record_event(self.env, 'probe_bad_amount', partner, date(2026, 12, 2), paid_amount='x')
+        self.env.cr.execute('SELECT 1')
+        self.assertFalse(self._events(partner))
