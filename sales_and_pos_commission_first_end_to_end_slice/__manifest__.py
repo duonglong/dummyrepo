@@ -9,6 +9,7 @@
         'security/incentive_groups.xml',
         'security/base/ir.access.csv',
         'security/plan/ir.access.csv',
+        'security/plan/ir.access-simulator.csv',
         'data/base_data.xml',
         'data/plan_templates.xml',
         'views/base/attribution_role_views.xml',
@@ -18,5 +19,6 @@
         'views/base/menus.xml',
         'views/plan/plan_views.xml',
         'views/plan/plan_version_views.xml',
+        'views/plan/simulator_wizard_views.xml',
     ],
 }
