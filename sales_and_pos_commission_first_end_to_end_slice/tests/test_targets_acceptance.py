@@ -78,9 +78,11 @@ class TestTargetCreateAcceptance(TargetCommon):
         self.assertEqual(region.pos_config_ids, self.config)
 
     def test_region_with_a_till_of_another_company_is_refused(self):
+        # The base classes of M2 define no second company: this test makes its own.
+        company_b = self.env['res.company'].create({'name': 'Region Company B'})
         with self.assertRaises((UserError, ValidationError)):
             self.env['incentive.region'].create({
-                'name': 'Mixed', 'company_id': self.company_b.id,
+                'name': 'Mixed', 'company_id': company_b.id,
                 'pos_config_ids': [Command.set(self.config.ids)]})
 
 
