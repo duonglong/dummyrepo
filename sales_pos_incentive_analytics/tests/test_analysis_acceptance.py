@@ -72,7 +72,11 @@ class TestAnalysisAcceptance(AnalyticsCase):
         cls.fin_eu = cls._user('an_fin', ('reviewer',), cls.company_eu)
         cls.anna_user = cls._user('an_anna', ('cashier',), cls.company_eu, employee=cls.anna)
         cls.sam = cls._user('an_sam', ('supervisor',), env.company, stores=cls.downtown)
-        cls.graph = {}
+
+    def setUp(self):
+        super().setUp()
+        # every test is rolled back: ids cached by an earlier test no longer exist
+        self.graph = {}
 
     # ----- fixtures of the main app's records --------------------------------
 
@@ -101,7 +105,8 @@ class TestAnalysisAcceptance(AnalyticsCase):
 
     def _adjustment(self, earning, amount, state, reason='manual_recognition', **vals):
         base = self._graph(earning.company_id, earning.currency_id)
-        base.update(vals, earning_id=earning.id, employee_id=earning.employee_id.id, amount=amount, state=state,
+        base.update(vals, original_earning_id=earning.id, employee_id=earning.employee_id.id, amount=amount,
+                    state=state,
                     reason_code_id=self.env.ref('%s.reason_%s' % (MAIN, reason)).id)
         base.pop('rule_id'), base.pop('plan_id'), base.pop('version_id')
         return self._new('incentive.earning.adjustment', earning.company_id, **base)
