@@ -5,6 +5,10 @@ from datetime import timedelta
 
 from .incentive_audit_event import main_app_defines
 
+MONEY_GROUPS = ','.join(
+    'sales_and_pos_commission_first_end_to_end_slice.group_incentive_' + name
+    for name in ('supervisor', 'sales_manager', 'admin', 'reviewer', 'detail_viewer'))
+
 MEASURES = [
     ('net_sales', 'Net sales'),
     ('units', 'Units'),
@@ -106,18 +110,21 @@ class IncentiveContest(models.Model):
     exclude_returns = fields.Boolean(default=True)
     duplicate_customer_control = fields.Boolean()
 
-    budget_amount = fields.Monetary(currency_field='currency_id')
-    approved_cost = fields.Monetary(currency_field='currency_id', compute='_compute_approved_cost', store=True)
-    remaining_budget = fields.Monetary(currency_field='currency_id', compute='_compute_approved_cost', store=True)
+    budget_amount = fields.Monetary(currency_field='currency_id', groups=MONEY_GROUPS)
+    approved_cost = fields.Monetary(
+        currency_field='currency_id', groups=MONEY_GROUPS, compute='_compute_approved_cost', store=True)
+    remaining_budget = fields.Monetary(
+        currency_field='currency_id', groups=MONEY_GROUPS, compute='_compute_approved_cost', store=True)
     max_rank_prize_cost = fields.Monetary(
-        currency_field='currency_id', compute='_compute_max_rank_prize_cost', store=True)
+        currency_field='currency_id', compute='_compute_max_rank_prize_cost', store=True,
+        groups=MONEY_GROUPS)
     budget_approver_id = fields.Many2one('res.users', copy=False, ondelete='restrict')
     budget_approved_at = fields.Datetime(copy=False)
 
     overlay_mode = fields.Selection([('per_unit', 'Per unit'), ('percent', 'Percent of net sales')])
-    overlay_unit_amount = fields.Monetary(currency_field='currency_id')
+    overlay_unit_amount = fields.Monetary(currency_field='currency_id', groups=MONEY_GROUPS)
     overlay_rate_percent = fields.Float(digits=(16, 4))
-    scale_factor = fields.Float(digits=(12, 6), default=1.0, copy=False)
+    scale_factor = fields.Float(digits=(12, 6), default=1.0, copy=False, groups=MONEY_GROUPS)
 
     cancel_reason = fields.Text(copy=False)
     cancelled_by_id = fields.Many2one('res.users', copy=False, ondelete='restrict')

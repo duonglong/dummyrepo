@@ -316,9 +316,15 @@ class TestContestAccess(TransactionCase):
                     record.with_user(user).write({})
 
     def test_every_model_has_access_lines(self):
-        """Requirements: NFR-SAP2-0002. Every stored contest model has an access line."""
-        models = self.env['ir.model'].sudo().search(
-            [('model', '=like', 'incentive.contest%'), ('transient', '=', False)])
-        self.assertEqual(len(models), 6)
+        """Requirements: NFR-SAP2-0002. Every stored model the module defines has an access line.
+
+        The stand-ins of main-app records stay out until the follow-up removes them.
+        """
+        stand_ins = {'incentive.region', 'incentive.credit', 'incentive.earning.adjustment'}
+        module_models = self.env['ir.model.data'].sudo().search([
+            ('module', '=', 'sales_pos_incentive_contests'), ('model', '=', 'ir.model')])
+        models = self.env['ir.model'].sudo().browse(module_models.mapped('res_id')).filtered(
+            lambda m: not m.transient and m.model not in stand_ins)
+        self.assertGreaterEqual(len(models), 6)
         for model in models:
             self.assertTrue(self.env['ir.access'].sudo().search([('model_id', '=', model.id)]), model.model)
