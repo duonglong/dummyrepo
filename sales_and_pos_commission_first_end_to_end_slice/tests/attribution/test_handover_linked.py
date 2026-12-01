@@ -41,8 +41,34 @@ class TestHandoverLinked(AttributionCommon):
         with self.assertRaises(AccessError):
             other.incentive_participant_ids.with_user(self.rep_user).read(['share_percent'])
 
-    def test_a_partly_settled_sales_order_keeps_its_credit(self):
+    def _partly_linked(self):
+        """A two-line sales order of which the till settles the first line only."""
         sale = self._order(lines=2)
-        pos = self._pos_order(self.anna, [(sale.order_line[0].product_id, 1, 0.0)])
-        pos.lines.write({'sale_order_origin_id': sale.id, 'sale_order_line_id': sale.order_line[0].id})
-        self.assertEqual(len(self._capture(sale, self._pos_version('salesperson'))), 1)
+        first, second = sale.order_line.sorted('id')
+        pos = self._pos_order(self.anna, [(first.product_id, 1, 0.0)])
+        pos.lines.write({'sale_order_origin_id': sale.id, 'sale_order_line_id': first.id})
+        return sale, pos, first, second
+
+    def test_a_partly_settled_sales_order_counts_its_other_line_under_a_pos_milestone(self):
+        """Requirements: FR-SAP-0024. The settled line is credited on the POS order alone."""
+        sale, pos, first, second = self._partly_linked()
+        version = self._pos_version('salesperson', 'cashier')
+        self.assertEqual({a.line_id for a in self._capture(sale, version)}, {second.id})
+        self.assertEqual({a.line_id for a in self._capture(pos, version)}, {0})
+
+    def test_a_partly_settled_sales_order_keeps_its_settled_line_under_a_sales_milestone(self):
+        """Requirements: FR-SAP-0024. The sales order counts both lines; the POS order earns nothing on its line."""
+        sale, pos, first, second = self._partly_linked()
+        version = self._sales_version('salesperson', 'cashier')
+        self.assertEqual({a.line_id for a in self._capture(sale, version)}, {0})
+        self.assertFalse(self._capture(pos, version))
+
+    def test_a_mixed_pos_order_earns_on_its_new_line_only_under_a_sales_milestone(self):
+        """Requirements: FR-SAP-0024."""
+        sale = self._order()
+        new_product = self._product('New at the till', 40.0)
+        pos = self._pos_order(self.anna, [(sale.order_line.product_id, 1, 0.0), (new_product, 1, 0.0)])
+        settled, fresh = pos.lines.sorted('id')
+        settled.write({'sale_order_origin_id': sale.id, 'sale_order_line_id': sale.order_line.id})
+        credited = self._capture(pos, self._sales_version('cashier'))
+        self.assertEqual({a.line_id for a in credited}, {fresh.id})

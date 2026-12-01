@@ -3,7 +3,7 @@
 Requirements: FR-SAP-0021, FR-SAP-0022, BR-SAP-0003
 """
 from odoo import Command
-from odoo.exceptions import ValidationError
+from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import Form, tagged
 
 from ..test_attribution_acceptance import AttributionCommon
@@ -47,5 +47,47 @@ class TestSplitRules(AttributionCommon):
         other = self._order()
         other.order_line.incentive_participant_ids = [self._participant(self.anna, 'deal_owner', 100.0)]
         credited = self._capture(order, version)
-        self.assertEqual({a.employee_id for a in credited}, {self.rep2_emp})
-        self.assertEqual({a.line_id for a in credited}, {first.id})
+        self.assertEqual({a.line_id: a.employee_id for a in credited}, {first.id: self.rep2_emp, 0: self.ben})
+        self.assertNotIn(second.id, {a.line_id for a in credited}, 'the second line is covered by the order credit')
+
+    def test_a_participant_cannot_credit_a_line_of_another_reps_order(self):
+        """Requirements: FR-SAP-0022, BR-SAP-0003. Created as the rep through the ORM, as an RPC call would."""
+        self.rep_user.group_ids = [Command.link(self.env.ref('sales_team.group_sale_salesman').id)]
+        own, other = self._order(self.rep_user), self._order(self.rep2_user)
+        with self.assertRaises(AccessError):
+            self.env['incentive.attribution'].with_user(self.rep_user).create({
+                'order_id': own.id, 'order_line_id': other.order_line.id, 'employee_id': self.ben.id,
+                'role_id': self._role('deal_owner').id, 'share_percent': 100.0})
+        row = self.env['incentive.attribution'].with_user(self.rep_user).create({
+            'order_id': own.id, 'employee_id': self.ben.id, 'role_id': self._role('deal_owner').id})
+        with self.assertRaises((AccessError, ValidationError)):
+            row.write({'order_line_id': other.order_line.id})
+
+    def test_a_participant_line_must_belong_to_its_order(self):
+        """Requirements: FR-SAP-0022."""
+        own, other = self._order(), self._order()
+        row = self.env['incentive.attribution'].create({
+            'order_id': own.id, 'employee_id': self.ben.id, 'role_id': self._role('deal_owner').id})
+        with self.assertRaises(ValidationError):
+            row.order_line_id = other.order_line.id
+
+    def test_a_manager_edits_participants_of_orders_in_scope_only(self):
+        """Requirements: FR-SAP-0021, BR-SAP-0003."""
+        sales = self.env.ref('sales_team.group_sale_salesman')
+        (self.mgr | self.mgr_other).group_ids = [Command.link(sales.id)]
+        order = self._order(self.rep_user)
+        values = {'order_id': order.id, 'employee_id': self.ben.id, 'role_id': self._role('deal_owner').id}
+        self.env['incentive.attribution'].with_user(self.mgr).create(values)
+        with self.assertRaises(AccessError):
+            self.env['incentive.attribution'].with_user(self.mgr_other).create(values)
+
+    def test_participants_over_the_cap_are_refused_in_the_order_form(self):
+        """Requirements: BR-SAP-0003. Form fills the tab and saves; the tab has no button to press."""
+        self.rep_user.group_ids = [Command.link(self.env.ref('sales_team.group_sale_salesman').id)]
+        order = self._order(self.rep_user)
+        with self.assertRaises(ValidationError), Form(order.with_user(self.rep_user)) as form:
+            for employee, share in ((self.ben, 70.0), (self.rep2_emp, 40.0)):
+                with form.incentive_participant_ids.new() as line:
+                    line.employee_id = employee
+                    line.role_id = self._role('closer')
+                    line.share_percent = share

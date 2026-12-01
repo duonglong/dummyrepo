@@ -1,4 +1,3 @@
-from collections import defaultdict
 from decimal import Decimal
 
 from odoo import api, fields, models
@@ -6,10 +5,11 @@ from odoo.exceptions import ValidationError
 
 from odoo.addons.sales_and_pos_commission_first_end_to_end_slice.services.base.exceptions import (
     IncentiveRefusal, SplitError)
+from odoo.addons.sales_and_pos_commission_first_end_to_end_slice.services.attribution.capture import (
+    CAPTURE_CONTEXT_KEY, CAPTURE_SENTINEL)
 from odoo.addons.sales_and_pos_commission_first_end_to_end_slice.services.calc import split
 from odoo.addons.sales_and_pos_commission_first_end_to_end_slice.services.calc.types import Share
 
-CAPTURE_CONTEXT_KEY = 'incentive_attribution_capture'
 
 
 class IncentiveAttribution(models.Model):
@@ -30,7 +30,9 @@ class IncentiveAttribution(models.Model):
     source_model = fields.Selection(
         [('sale.order', 'Sales Order'), ('pos.order', 'POS Order')], required=True, index=True)
     source_id = fields.Many2oneReference(model_field='source_model', required=True, index=True)
-    line_id = fields.Integer(index=True, help="Id of the order line this credit is limited to. 0 means the whole order.")
+    line_id = fields.Integer(
+        index=True, help="Id of the order line this credit is limited to. 0 means the whole order: every line "
+                         "that has no credit row of its own.")
     order_id = fields.Many2one('sale.order', string='Sales Order', ondelete='cascade', index=True, check_company=True)
     order_line_id = fields.Many2one(
         'sale.order.line', string='Order Line', ondelete='cascade', index=True, check_company=True)
@@ -64,7 +66,8 @@ class IncentiveAttribution(models.Model):
         """
         vals_list = [self._with_order_source(vals) for vals in vals_list]
         records = super().create(vals_list)
-        if not self.env.context.get(CAPTURE_CONTEXT_KEY) and records.filtered(lambda r: r.state == 'captured'):
+        if self.env.context.get(CAPTURE_CONTEXT_KEY) is not CAPTURE_SENTINEL and records.filtered(
+                lambda r: r.state == 'captured'):
             raise IncentiveRefusal(self.env._('Credit is captured by the system only.'), 'capture_only')
         return records
 
@@ -74,10 +77,10 @@ class IncentiveAttribution(models.Model):
         order = line.order_id or self.env['sale.order'].browse(vals.get('order_id') or [])
         if not order:
             return vals
-        return dict({
+        return {**vals, **{
             'order_id': order.id, 'company_id': order.company_id.id,
             'source_model': 'sale.order', 'source_id': order.id, 'line_id': line.id or 0,
-        }, **vals)
+        }}
 
     def write(self, vals):
         """Refuse every edit of a captured line: a change after capture needs a manager's sign-off.
@@ -89,6 +92,29 @@ class IncentiveAttribution(models.Model):
                 self.env._('Captured credit cannot be edited; ask for a change instead.'), 'captured_immutable')
         return super().write(vals)
 
+    def unlink(self):
+        """Refuse to delete captured credit: a change after capture needs a manager's sign-off.
+
+        Requirements: BR-SAP-0003
+        """
+        if self.filtered(lambda r: r.state == 'captured'):
+            raise IncentiveRefusal(
+                self.env._('Captured credit cannot be deleted; ask for a change instead.'), 'captured_immutable')
+        return super().unlink()
+
+    @api.constrains('order_id', 'order_line_id', 'source_model', 'source_id', 'line_id', 'state')
+    def _check_participant_source(self):
+        """Refuse a participant whose line is on another order, or whose source differs from its order or line.
+
+        Requirements: FR-SAP-0022, BR-SAP-0003
+        """
+        for row in self.filtered(lambda r: r.state == 'participant'):
+            line = row.order_line_id
+            if line and line.order_id != row.order_id:
+                raise ValidationError(self.env._('The order line does not belong to the order of this participant.'))
+            if (row.source_model, row.source_id, row.line_id) != ('sale.order', row.order_id.id, line.id or 0):
+                raise ValidationError(self.env._('A participant can only credit the order or line it hangs on.'))
+
     @api.constrains('share_percent', 'role_id', 'order_id', 'order_line_id')
     def _check_participant_split(self):
         """Refuse participants of one order or line whose shares total more than 100%.
@@ -99,9 +125,7 @@ class IncentiveAttribution(models.Model):
         """
         groups = {(row.order_id.id, row.order_line_id.id) for row in self if row.state == 'participant'}
         for order_id, line_id in groups:
-            # sudo: the total must count every participant of the order, also those the user cannot read;
-            # only the shares are read, to check the total.
-            rows = self.sudo().search([
+            rows = self.search([
                 ('state', '=', 'participant'), ('order_id', '=', order_id), ('order_line_id', '=', line_id or False)])
             try:
                 split.allocate(
@@ -109,11 +133,3 @@ class IncentiveAttribution(models.Model):
                     Decimal('100'), {row.role_id.name for row in rows})
             except SplitError as error:
                 raise ValidationError(str(error)) from error
-
-    @staticmethod
-    def group_by_scope(rows):
-        """Group attribution rows by the line they credit (0 for the whole order)."""
-        scopes = defaultdict(lambda: rows.browse())
-        for row in rows:
-            scopes[row.order_line_id.id or 0] |= row
-        return scopes

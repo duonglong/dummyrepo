@@ -19,7 +19,6 @@
         'views/base/menus.xml',
         'views/plan/plan_views.xml',
         'views/plan/plan_version_views.xml',
-        'views/attribution/attribution_views.xml',
         'views/attribution/sale_order_views.xml',
     ],
 }

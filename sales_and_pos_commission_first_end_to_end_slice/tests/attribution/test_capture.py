@@ -4,6 +4,8 @@ Requirements: FR-SAP-0020
 """
 from odoo.tests import tagged
 
+from odoo.addons.sales_and_pos_commission_first_end_to_end_slice.services.base.exceptions import IncentiveRefusal
+
 from ..test_attribution_acceptance import AttributionCommon
 
 
@@ -31,5 +33,31 @@ class TestCapture(AttributionCommon):
     def test_captured_line_cannot_be_edited_by_hand(self):
         version = self._sales_version()
         credit = self._capture(self._order(), version)
-        with self.assertRaises(Exception):  # noqa: B017 - IncentiveRefusal is a UserError
+        with self.assertRaises(IncentiveRefusal):
             credit.write({'share_percent': 50.0})
+
+    def test_captured_credit_cannot_be_forged_with_a_plain_context_key(self):
+        """Requirements: BR-SAP-0003. An RPC caller can send any plain context value."""
+        order = self._order()
+        forged = {'incentive_attribution_capture': True}
+        with self.assertRaises(IncentiveRefusal):
+            self.env['incentive.attribution'].with_user(self.adm).with_context(**forged).create({
+                'state': 'captured', 'source_model': 'sale.order', 'source_id': order.id,
+                'employee_id': self.ben.id, 'role_id': self._role('deal_owner').id, 'share_percent': 100.0,
+                'version_id': self._sales_version().id})
+
+    def test_captured_credit_cannot_be_deleted(self):
+        """Requirements: BR-SAP-0003."""
+        credit = self._capture(self._order(), self._sales_version())
+        with self.assertRaises(IncentiveRefusal):
+            credit.with_user(self.adm).unlink()
+        self.assertTrue(credit.exists())
+
+    def test_two_plan_versions_capture_the_same_line_split(self):
+        """Requirements: FR-SAP-0022. The credit captured for one version is not read back as participants."""
+        order = self._order()
+        order.order_line.incentive_participant_ids = [self._participant(self.rep2_emp, 'deal_owner', 100.0)]
+        first = self._capture(order, self._sales_version(line_level_split=True))
+        second = self._capture(order, self._sales_version(line_level_split=True))
+        self.assertEqual((len(first), len(second)), (1, 1))
+        self.assertEqual(order.order_line.incentive_participant_ids.mapped('state'), ['participant'])

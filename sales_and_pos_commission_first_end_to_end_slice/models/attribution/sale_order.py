@@ -20,17 +20,17 @@ class SaleOrder(models.Model):
             return super().write(vals)
         previous = {order.id: order.user_id for order in self}
         result = super().write(vals)
-        for order in self:
-            old, new = previous[order.id], order.user_id
-            if old != new and not order._incentive_credit_captured():
-                order._log_incentive_handover(old, new)
+        captured = self._incentive_credit_captured_ids()
+        for order in self.filtered(lambda order: order.id not in captured and previous[order.id] != order.user_id):
+            order._log_incentive_handover(previous[order.id], order.user_id)
         return result
 
-    def _incentive_credit_captured(self):
-        """Tell whether credit of this order was captured already (after that, changes need a sign-off)."""
-        # sudo: a plain user may not read credit of others; only the existence is read.
-        return bool(self.env['incentive.attribution'].sudo().search_count([
-            ('state', '=', 'captured'), ('source_model', '=', 'sale.order'), ('source_id', '=', self.id)], limit=1))
+    def _incentive_credit_captured_ids(self):
+        """Return the ids of these orders whose credit was captured already (after that, changes need a sign-off)."""
+        # sudo: a plain user may not read credit of others; only which orders have captured credit is read.
+        return set(self.env['incentive.attribution'].sudo().search_fetch(
+            [('state', '=', 'captured'), ('source_model', '=', 'sale.order'), ('source_id', 'in', self.ids)],
+            ['source_id']).mapped('source_id'))
 
     def _log_incentive_handover(self, old, new):
         """Write the previous and new salesperson in the chatter and in the audit trail."""
