@@ -80,6 +80,7 @@ class TestTargetPublish(TargetCommon):
             ('res_model', '=', 'incentive.target'), ('res_id', '=', target.id), ('action', '=', 'target_changed')]))
 
     def test_a_forged_service_key_does_not_unlock_a_published_version(self):
+        """Requirements: FR-SAP-0004."""
         target = self._store_target()
         target.action_publish()
         forged = target.with_context(incentive_target_service=True)
