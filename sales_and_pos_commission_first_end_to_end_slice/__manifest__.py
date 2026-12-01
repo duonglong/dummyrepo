@@ -11,6 +11,7 @@
         'security/plan/ir.access.csv',
         'data/base_data.xml',
         'data/plan_templates.xml',
+        'data/ir_cron_data.xml',
         'views/base/attribution_role_views.xml',
         'views/base/audit_event_views.xml',
         'views/base/reason_code_views.xml',
@@ -18,5 +19,7 @@
         'views/base/menus.xml',
         'views/plan/plan_views.xml',
         'views/plan/plan_version_views.xml',
+        'views/engine/source_event_views.xml',
+        'views/engine/calculation_run_views.xml',
     ],
 }

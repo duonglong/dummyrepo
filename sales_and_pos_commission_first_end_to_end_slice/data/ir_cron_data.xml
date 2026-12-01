@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="incentive_engine_user" model="res.users" context="{'no_reset_password': True}">
+            <field name="name">Incentive Engine</field>
+            <field name="login">incentive_engine</field>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="company_ids" eval="[(6, 0, [ref('base.main_company')])]"/>
+            <field name="group_ids" eval="[(4, ref('group_incentive_admin'))]"/>
+        </record>
+
+        <record id="incentive_engine_run" model="ir.cron">
+            <field name="name">Incentives: run the engine</field>
+            <field name="model_id" ref="model_incentive_calculation_run"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_engine_run()</field>
+            <field name="user_id" ref="incentive_engine_user"/>
+            <field name="interval_number">5</field>
+            <field name="interval_type">minutes</field>
+            <field name="active" eval="True"/>
+        </record>
+
+        <!-- Read access to the trail models; the file name of a CSV cannot carry this model list. -->
+        <record id="access_incentive_source_event_admin" model="ir.access">
+            <field name="name">incentive.source.event admin read</field>
+            <field name="model_id" ref="model_incentive_source_event"/>
+            <field name="group_id" ref="group_incentive_admin"/>
+            <field name="operation">r</field>
+            <field name="domain">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="access_incentive_source_event_reviewer" model="ir.access">
+            <field name="name">incentive.source.event reviewer read</field>
+            <field name="model_id" ref="model_incentive_source_event"/>
+            <field name="group_id" ref="group_incentive_reviewer"/>
+            <field name="operation">r</field>
+            <field name="domain">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="access_incentive_calculation_run_admin" model="ir.access">
+            <field name="name">incentive.calculation.run admin read</field>
+            <field name="model_id" ref="model_incentive_calculation_run"/>
+            <field name="group_id" ref="group_incentive_admin"/>
+            <field name="operation">r</field>
+            <field name="domain">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="access_incentive_calculation_run_reviewer" model="ir.access">
+            <field name="name">incentive.calculation.run reviewer read</field>
+            <field name="model_id" ref="model_incentive_calculation_run"/>
+            <field name="group_id" ref="group_incentive_reviewer"/>
+            <field name="operation">r</field>
+            <field name="domain">[('company_id', 'in', company_ids)]</field>
+        </record>
+    </data>
+</odoo>

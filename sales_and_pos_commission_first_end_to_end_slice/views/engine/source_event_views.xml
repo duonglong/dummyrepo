@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="incentive_source_event_view_list" model="ir.ui.view">
+        <field name="name">incentive.source.event.list</field>
+        <field name="model">incentive.source.event</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" decoration-danger="state == 'failed'" decoration-muted="state == 'done'">
+                <field name="event_date"/>
+                <field name="event_type"/>
+                <field name="res_model"/>
+                <field name="res_id"/>
+                <field name="paid_amount" optional="show"/>
+                <field name="state" widget="badge"/>
+                <field name="attempts" optional="show"/>
+                <field name="error" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="currency_id" column_invisible="1"/>
+                <button name="action_retry" type="object" string="Retry" icon="oi-arrows-h"
+                    invisible="state != 'failed'" groups="sales_and_pos_commission_first_end_to_end_slice.group_incentive_admin"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="incentive_source_event_view_form" model="ir.ui.view">
+        <field name="name">incentive.source.event.form</field>
+        <field name="model">incentive.source.event</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0">
+                <header>
+                    <button name="action_retry" type="object" string="Retry" class="btn-primary"
+                        invisible="state != 'failed'" groups="sales_and_pos_commission_first_end_to_end_slice.group_incentive_admin"/>
+                    <field name="state" widget="statusbar" statusbar_visible="pending,done"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="event_key"/>
+                            <field name="event_type"/>
+                            <field name="event_date"/>
+                            <field name="paid_amount"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="res_model"/>
+                            <field name="res_id"/>
+                            <field name="run_id"/>
+                            <field name="attempts"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <group invisible="not error">
+                        <field name="error"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="incentive_source_event_view_search" model="ir.ui.view">
+        <field name="name">incentive.source.event.search</field>
+        <field name="model">incentive.source.event</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="event_key"/>
+                <field name="event_type"/>
+                <filter name="failed" string="Failed" domain="[('state', '=', 'failed')]"/>
+                <filter name="pending" string="Pending" domain="[('state', '=', 'pending')]"/>
+                <group>
+                    <filter name="group_state" string="State" context="{'group_by': 'state'}"/>
+                    <filter name="group_type" string="Type" context="{'group_by': 'event_type'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="incentive_source_event_action" model="ir.actions.act_window">
+        <field name="name">Source Events</field>
+        <field name="res_model">incentive.source.event</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No source events yet</p>
+            <p>Events appear when a POS order is paid, a sales order is confirmed or cancelled, or an invoice is posted or changes payment state.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_incentive_source_event" name="Source Events" parent="menu_incentive_operations" sequence="90"
+        action="incentive_source_event_action" groups="group_incentive_admin,group_incentive_reviewer"/>
+</odoo>
