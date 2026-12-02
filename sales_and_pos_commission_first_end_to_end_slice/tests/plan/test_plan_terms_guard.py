@@ -53,3 +53,22 @@ class TestPlanTermsGuard(PlanCommon):
         with self.assertRaises(UserError) as caught:
             version.with_user(self.u_adm2).action_approve()
         self.assertEqual(code_of(caught.exception), 'self_approval')
+
+    def test_creating_a_version_with_a_named_author_records_the_creator_as_editor(self):
+        """Q1: author_id is a value the caller names; the acting user still cannot approve."""
+        version = self.env['incentive.plan.version'].with_user(self.u_adm3).create({
+            'plan_id': self.plan.id, 'date_start': '2026-01-01', 'author_id': self.u_bob.id,
+            'number': 2, 'milestone': 'inv_posted', 'basis': 'invoiced', 'recovery_method': 'carry_forward'})
+        self.assertEqual(version.terms_editor_ids, self.u_adm3 | self.u_bob)
+        version.with_user(self.u_bob).action_submit_testing()
+        with self.assertRaises(UserError) as caught:
+            version.with_user(self.u_adm3).action_approve()
+        self.assertEqual(code_of(caught.exception), 'self_approval')
+
+    def test_the_form_hides_approve_from_an_editor_only(self):
+        """Requirements: FR-SAP-0011. Flag behind the hidden Approve button (the button itself is a screen check)."""
+        version = self._version()
+        version.rule_ids.with_user(self.u_adm2).write({'rate_percent': 3.0})
+        self.assertTrue(version.with_user(self.u_adm2).is_terms_editor)
+        self.assertTrue(version.with_user(self.u_bob).is_terms_editor)
+        self.assertFalse(version.with_user(self.u_carla).is_terms_editor)

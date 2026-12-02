@@ -52,6 +52,13 @@ class IncentivePlan(models.Model):
     rule_ids = fields.One2many('incentive.rule', compute='_compute_rule_ids', string='Rules')
     rule_count = fields.Integer(compute='_compute_rule_ids')
 
+    has_approved_version = fields.Boolean(compute='_compute_has_approved_version')
+
+    @api.depends('version_ids.approved_at')
+    def _compute_has_approved_version(self):
+        for plan in self:
+            plan.has_approved_version = any(plan.version_ids.mapped('approved_at'))
+
     @api.depends('template_kind')
     def _compute_channel(self):
         for plan in self:
