@@ -39,6 +39,7 @@
                 <field name="date_from"/>
                 <field name="date_to"/>
                 <field name="state" widget="badge"/>
+                <field name="created_by_source" optional="show"/>
                 <field name="company_id" groups="base.group_multi_company"/>
             </list>
         </field>
@@ -67,6 +68,7 @@
                         <group>
                             <field name="frozen_on" invisible="not frozen_on"/>
                             <field name="locked_on" invisible="not locked_on"/>
+                            <field name="created_by_source" invisible="not created_by_source"/>
                         </group>
                     </group>
                     <notebook>

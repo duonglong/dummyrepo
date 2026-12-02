@@ -26,6 +26,7 @@ class IncentiveAuditEvent(models.Model):
         ('run_executed', 'Calculation run'),
         ('adjustment_approved', 'Adjustment approved'),
         ('period_state_changed', 'Period state changed'),
+        ('period_created', 'Period created'),
         ('export_created', 'Export created'),
         ('ownership_handover', 'Ownership handover'),
         ('access_group_changed', 'Access group changed'),

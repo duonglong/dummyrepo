@@ -5,8 +5,6 @@ Requirements: BR-SAP-0006, FR-SAP-0048
 from datetime import date
 from unittest.mock import patch
 
-from psycopg2.errors import UniqueViolation
-
 from odoo.exceptions import ConcurrencyError
 from odoo.tests import tagged
 
@@ -27,9 +25,9 @@ class TestPlacement(M2Common):
     def test_placing_twice_reuses_the_created_period(self):
         self.assertEqual(self._place(date(2027, 5, 17)), self._place(date(2027, 5, 2)))
 
-    def test_a_date_before_every_period_goes_to_the_first_open_one(self):
+    def test_a_date_before_every_period_creates_its_own_month(self):
         january = self._period(2027, 1)
-        self.assertEqual(self._place(date(2026, 12, 30)), january)
+        self.assertNotEqual(self._place(date(2026, 12, 30)), january)
 
     def test_each_company_gets_its_own_period(self):
         placed_a = self._place(date(2027, 5, 17))
@@ -62,20 +60,18 @@ class TestPlacement(M2Common):
 
     def test_a_lost_creation_race_is_retried_by_odoo_not_failed(self):
         """A duplicate month the snapshot cannot see raises ConcurrencyError, which Odoo retries (R2-1)."""
-        model = type(self.env['incentive.period'])
         placement = service('engine.placement')
-        with patch.object(model, 'create', side_effect=UniqueViolation('duplicate')), \
-                patch.object(model, 'search', return_value=self.env['incentive.period']), \
+        with patch.object(placement, '_lock_period', return_value=self.env['incentive.period']), \
                 self.assertRaises(ConcurrencyError):
             placement._create_period(
                 self.env, self.company, placement._month_period_values(self.company, date(2031, 1, 1)))
 
     def test_a_lost_creation_race_with_a_visible_row_returns_that_row(self):
-        """When the winner's row is visible, it is locked and returned (R2-1)."""
+        """When the winner's row is visible, the insert does nothing, and that row is locked and returned (R2-1)."""
         winner = self._period(2031, 2)
-        model = type(self.env['incentive.period'])
         placement = service('engine.placement')
-        with patch.object(model, 'create', side_effect=UniqueViolation('duplicate')):
-            found = placement._create_period(
-                self.env, self.company, placement._month_period_values(self.company, date(2031, 2, 1)))
+        found = placement._create_period(
+            self.env, self.company, placement._month_period_values(self.company, date(2031, 2, 1)))
         self.assertEqual(found, winner)
+        self.assertFalse(self.env['incentive.audit.event'].search([
+            ('action', '=', 'period_created'), ('res_id', '=', winner.id)]))
