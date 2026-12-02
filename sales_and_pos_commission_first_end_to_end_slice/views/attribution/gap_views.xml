@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="incentive_attribution_gap_view_list" model="ir.ui.view">
+        <field name="name">incentive.attribution.gap.list</field>
+        <field name="model">incentive.attribution.gap</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" create="0" delete="0">
+                <field name="res_model" column_invisible="1"/>
+                <field name="res_id"/>
+                <field name="reason"/>
+                <field name="employee_id" options="{'no_create': True}"/>
+                <field name="note"/>
+                <button name="action_assign_employee" type="object" string="Assign employee"
+                    groups="sales_and_pos_commission_first_end_to_end_slice.group_incentive_supervisor,sales_and_pos_commission_first_end_to_end_slice.group_incentive_sales_manager,sales_and_pos_commission_first_end_to_end_slice.group_incentive_admin"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="incentive_attribution_gap_action" model="ir.actions.act_window">
+        <field name="name">Attribution Gaps</field>
+        <field name="res_model">incentive.attribution.gap</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Every order of the open period has credit</p>
+        </field>
+    </record>
+
+    <record id="incentive_attribution_gap_server_action" model="ir.actions.server">
+        <field name="name">Attribution Gaps</field>
+        <field name="model_id" ref="model_incentive_attribution_gap"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_open_gaps()</field>
+    </record>
+
+    <menuitem id="menu_incentive_attribution_gap" name="Attribution Gaps" parent="menu_incentive_operations"
+        sequence="40" action="incentive_attribution_gap_server_action"
+        groups="group_incentive_supervisor,group_incentive_sales_manager,group_incentive_admin"/>
+</odoo>

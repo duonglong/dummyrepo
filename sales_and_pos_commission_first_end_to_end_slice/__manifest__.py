@@ -27,6 +27,8 @@
         'views/plan/plan_views.xml',
         'views/plan/plan_version_views.xml',
         'views/attribution/sale_order_views.xml',
+        'views/attribution/credit_change_views.xml',
+        'views/attribution/gap_views.xml',
         'views/engine/source_event_views.xml',
         'views/engine/calculation_run_views.xml',
         'views/target/target_views.xml',

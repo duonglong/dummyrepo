@@ -1,0 +1,265 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ir.access rows live here: the file name of an access CSV is its model name, and the task paths name no ir.access.csv for them -->
+    <record id="access_incentive_attribution_change_cashier" model="ir.access">
+        <field name="name">incentive.attribution.change cashier own requests</field>
+        <field name="model_id" ref="model_incentive_attribution_change"/>
+        <field name="group_id" ref="group_incentive_cashier"/>
+        <field name="operation">cr</field>
+        <field name="domain">[('company_id', 'in', company_ids), ('requester_id', '=', user.id)]</field>
+    </record>
+    <record id="access_incentive_attribution_change_sales_rep" model="ir.access">
+        <field name="name">incentive.attribution.change sales_rep own requests</field>
+        <field name="model_id" ref="model_incentive_attribution_change"/>
+        <field name="group_id" ref="group_incentive_sales_rep"/>
+        <field name="operation">cr</field>
+        <field name="domain">[('company_id', 'in', company_ids), ('requester_id', '=', user.id)]</field>
+    </record>
+    <record id="access_incentive_attribution_change_supervisor" model="ir.access">
+        <field name="name">incentive.attribution.change supervisor stores</field>
+        <field name="model_id" ref="model_incentive_attribution_change"/>
+        <field name="group_id" ref="group_incentive_supervisor"/>
+        <field name="operation">r</field>
+        <field name="domain">[('company_id', 'in', company_ids), '|', ('requester_id', '=', user.id), ('pos_config_id', 'in', user.incentive_pos_config_ids.ids)]</field>
+    </record>
+    <record id="access_incentive_attribution_change_sales_manager" model="ir.access">
+        <field name="name">incentive.attribution.change sales_manager scope</field>
+        <field name="model_id" ref="model_incentive_attribution_change"/>
+        <field name="group_id" ref="group_incentive_sales_manager"/>
+        <field name="operation">ru</field>
+        <field name="domain">[('company_id', 'in', company_ids), '|', ('requester_id', '=', user.id), ('line_ids.employee_id.parent_id.user_id', '=', user.id)]</field>
+    </record>
+    <record id="access_incentive_attribution_change_admin" model="ir.access">
+        <field name="name">incentive.attribution.change admin read</field>
+        <field name="model_id" ref="model_incentive_attribution_change"/>
+        <field name="group_id" ref="group_incentive_admin"/>
+        <field name="operation">r</field>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="access_incentive_attribution_change_reviewer" model="ir.access">
+        <field name="name">incentive.attribution.change reviewer read</field>
+        <field name="model_id" ref="model_incentive_attribution_change"/>
+        <field name="group_id" ref="group_incentive_reviewer"/>
+        <field name="operation">r</field>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="access_incentive_attribution_change_detail_viewer" model="ir.access">
+        <field name="name">incentive.attribution.change detail_viewer read</field>
+        <field name="model_id" ref="model_incentive_attribution_change"/>
+        <field name="group_id" ref="group_incentive_detail_viewer"/>
+        <field name="operation">r</field>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="access_incentive_attribution_change_line_cashier" model="ir.access">
+        <field name="name">incentive.attribution.change.line cashier own requests</field>
+        <field name="model_id" ref="model_incentive_attribution_change_line"/>
+        <field name="group_id" ref="group_incentive_cashier"/>
+        <field name="operation">cru</field>
+        <field name="domain">[('company_id', 'in', company_ids), ('change_id.requester_id', '=', user.id)]</field>
+    </record>
+    <record id="access_incentive_attribution_change_line_sales_rep" model="ir.access">
+        <field name="name">incentive.attribution.change.line sales_rep own requests</field>
+        <field name="model_id" ref="model_incentive_attribution_change_line"/>
+        <field name="group_id" ref="group_incentive_sales_rep"/>
+        <field name="operation">cru</field>
+        <field name="domain">[('company_id', 'in', company_ids), ('change_id.requester_id', '=', user.id)]</field>
+    </record>
+    <record id="access_incentive_attribution_change_line_supervisor" model="ir.access">
+        <field name="name">incentive.attribution.change.line supervisor stores</field>
+        <field name="model_id" ref="model_incentive_attribution_change_line"/>
+        <field name="group_id" ref="group_incentive_supervisor"/>
+        <field name="operation">r</field>
+        <field name="domain">[('company_id', 'in', company_ids), '|', ('change_id.requester_id', '=', user.id), ('change_id.pos_config_id', 'in', user.incentive_pos_config_ids.ids)]</field>
+    </record>
+    <record id="access_incentive_attribution_change_line_sales_manager" model="ir.access">
+        <field name="name">incentive.attribution.change.line sales_manager scope</field>
+        <field name="model_id" ref="model_incentive_attribution_change_line"/>
+        <field name="group_id" ref="group_incentive_sales_manager"/>
+        <field name="operation">r</field>
+        <field name="domain">[('company_id', 'in', company_ids), '|', ('change_id.requester_id', '=', user.id), ('change_id.line_ids.employee_id.parent_id.user_id', '=', user.id)]</field>
+    </record>
+    <record id="access_incentive_attribution_change_line_admin" model="ir.access">
+        <field name="name">incentive.attribution.change.line admin read</field>
+        <field name="model_id" ref="model_incentive_attribution_change_line"/>
+        <field name="group_id" ref="group_incentive_admin"/>
+        <field name="operation">r</field>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="access_incentive_attribution_change_line_reviewer" model="ir.access">
+        <field name="name">incentive.attribution.change.line reviewer read</field>
+        <field name="model_id" ref="model_incentive_attribution_change_line"/>
+        <field name="group_id" ref="group_incentive_reviewer"/>
+        <field name="operation">r</field>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="access_incentive_attribution_change_line_detail_viewer" model="ir.access">
+        <field name="name">incentive.attribution.change.line detail_viewer read</field>
+        <field name="model_id" ref="model_incentive_attribution_change_line"/>
+        <field name="group_id" ref="group_incentive_detail_viewer"/>
+        <field name="operation">r</field>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="access_incentive_attribution_sales_manager_signoff" model="ir.access">
+        <field name="name">incentive.attribution sales_manager sign-off of credit changes</field>
+        <field name="model_id" ref="model_incentive_attribution"/>
+        <field name="group_id" ref="group_incentive_sales_manager"/>
+        <field name="operation">cud</field>
+        <field name="domain">[('company_id', 'in', company_ids), ('state', '=', 'captured'), ('employee_id.parent_id.user_id', '=', user.id)]</field>
+    </record>
+
+    <record id="access_incentive_attribution_gap_supervisor" model="ir.access">
+        <field name="name">incentive.attribution.gap supervisor own rows</field>
+        <field name="model_id" ref="model_incentive_attribution_gap"/>
+        <field name="group_id" ref="group_incentive_supervisor"/>
+        <field name="operation">crud</field>
+        <field name="domain">[('create_uid', '=', user.id)]</field>
+    </record>
+    <record id="access_incentive_attribution_gap_sales_manager" model="ir.access">
+        <field name="name">incentive.attribution.gap sales_manager own rows</field>
+        <field name="model_id" ref="model_incentive_attribution_gap"/>
+        <field name="group_id" ref="group_incentive_sales_manager"/>
+        <field name="operation">crud</field>
+        <field name="domain">[('create_uid', '=', user.id)]</field>
+    </record>
+    <record id="access_incentive_attribution_gap_admin" model="ir.access">
+        <field name="name">incentive.attribution.gap admin own rows</field>
+        <field name="model_id" ref="model_incentive_attribution_gap"/>
+        <field name="group_id" ref="group_incentive_admin"/>
+        <field name="operation">crud</field>
+        <field name="domain">[('create_uid', '=', user.id)]</field>
+    </record>
+
+    <record id="incentive_attribution_change_view_list" model="ir.ui.view">
+        <field name="name">incentive.attribution.change.list</field>
+        <field name="model">incentive.attribution.change</field>
+        <field name="arch" type="xml">
+            <list decoration-success="state == 'approved'" decoration-muted="state == 'refused'" create="0">
+                <field name="source_model" column_invisible="1"/>
+                <field name="source_id"/>
+                <field name="employee_id"/>
+                <field name="reason"/>
+                <field name="requester_id"/>
+                <field name="state" widget="badge"/>
+                <field name="decided_on"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="incentive_attribution_change_view_form" model="ir.ui.view">
+        <field name="name">incentive.attribution.change.form</field>
+        <field name="model">incentive.attribution.change</field>
+        <field name="arch" type="xml">
+            <form create="0">
+                <header>
+                    <button name="action_approve" type="object" string="Approve" class="btn-primary"
+                        invisible="state != 'pending' or is_adjustment"
+                        groups="sales_and_pos_commission_first_end_to_end_slice.group_incentive_sales_manager"/>
+                    <button name="action_refuse" type="object" string="Refuse"
+                        invisible="state != 'pending'"
+                        groups="sales_and_pos_commission_first_end_to_end_slice.group_incentive_sales_manager"/>
+                    <button name="action_open_log" type="object" string="Log"
+                        invisible="state == 'pending'"
+                        groups="sales_and_pos_commission_first_end_to_end_slice.group_incentive_admin,sales_and_pos_commission_first_end_to_end_slice.group_incentive_reviewer"/>
+                    <field name="state" widget="statusbar" statusbar_visible="pending,approved"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="source_model" invisible="1"/>
+                            <field name="source_id"/>
+                            <field name="requester_id"/>
+                            <field name="reason"/>
+                            <field name="is_adjustment" invisible="not is_adjustment"/>
+                            <field name="reason_code_id" invisible="not is_adjustment"/>
+                        </group>
+                        <group>
+                            <field name="approver_id" invisible="state == 'pending'"/>
+                            <field name="decided_on" invisible="state == 'pending'"/>
+                            <field name="decision_note" readonly="state != 'pending'"
+                                invisible="state == 'approved'"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <field name="line_ids" readonly="1">
+                        <list>
+                            <field name="employee_id"/>
+                            <field name="role_id"/>
+                            <field name="old_share_percent"/>
+                            <field name="new_share_percent"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="incentive_attribution_change_view_request" model="ir.ui.view">
+        <field name="name">incentive.attribution.change.request</field>
+        <field name="model">incentive.attribution.change</field>
+        <field name="priority">20</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="source_model" invisible="1" force_save="1"/>
+                    <field name="source_id" readonly="1" force_save="1"/>
+                    <field name="reason" readonly="0" required="1"/>
+                </group>
+                <field name="line_ids">
+                    <list editable="bottom">
+                        <field name="employee_id" options="{'no_create': True}"/>
+                        <field name="role_id" options="{'no_create': True}"/>
+                        <field name="new_share_percent"/>
+                    </list>
+                </field>
+            </form>
+        </field>
+    </record>
+
+    <record id="incentive_attribution_change_view_search" model="ir.ui.view">
+        <field name="name">incentive.attribution.change.search</field>
+        <field name="model">incentive.attribution.change</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="employee_id"/>
+                <field name="requester_id"/>
+                <filter name="pending" string="Pending" domain="[('state', '=', 'pending')]"/>
+                <filter name="decided" string="Decided" domain="[('state', '!=', 'pending')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="incentive_attribution_change_action" model="ir.actions.act_window">
+        <field name="name">Credit Changes</field>
+        <field name="res_model">incentive.attribution.change</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_pending': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No credit change to sign off</p>
+        </field>
+    </record>
+
+    <record id="incentive_attribution_change_request_action" model="ir.actions.act_window">
+        <field name="name">Request credit change</field>
+        <field name="res_model">incentive.attribution.change</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="incentive_attribution_change_view_request"/>
+        <field name="target">new</field>
+    </record>
+
+    <record id="sale_order_view_form_incentive_credit_change" model="ir.ui.view">
+        <field name="name">sale.order.form.incentive.credit.change</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sales_and_pos_commission_first_end_to_end_slice.sale_order_view_form_incentive_credit"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='incentive_credit']" position="inside">
+                <button name="%(incentive_attribution_change_request_action)d" type="action"
+                    string="Request credit change" invisible="not id or state == 'draft'"
+                    context="{'default_source_model': 'sale.order', 'default_source_id': id}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <menuitem id="menu_incentive_credit_change" name="Credit Changes" parent="menu_incentive_operations"
+        sequence="30" action="incentive_attribution_change_action"/>
+</odoo>
