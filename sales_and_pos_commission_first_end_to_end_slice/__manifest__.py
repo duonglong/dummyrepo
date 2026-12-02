@@ -15,6 +15,7 @@
         'security/base/ir.access.csv',
         'security/plan/ir.access.csv',
         'security/target/ir.access.csv',
+        'security/target/ir.access-templates.csv',
         'data/base_data.xml',
         'data/plan_templates.xml',
         'views/base/attribution_role_views.xml',
@@ -27,6 +28,8 @@
         'views/target/target_views.xml',
         'views/target/assignment_views.xml',
         'views/target/region_views.xml',
+        'views/target/distribute_wizard_views.xml',
+        'views/target/template_views.xml',
         'views/close/period_views.xml',
     ],
 }

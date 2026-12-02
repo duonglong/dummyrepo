@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="incentive_target_distribute_wizard_view_form" model="ir.ui.view">
+        <field name="name">incentive.target.distribute.wizard.form</field>
+        <field name="model">incentive.target.distribute.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <group>
+                        <field name="target_id" readonly="1"/>
+                        <field name="currency_id" invisible="1"/>
+                        <field name="parent_value"/>
+                    </group>
+                    <group>
+                        <field name="method" widget="radio"/>
+                        <field name="difference" invisible="method != 'manual'"
+                            decoration-danger="difference != 0" decoration-success="difference == 0"/>
+                    </group>
+                </group>
+                <field name="line_ids">
+                    <list editable="bottom">
+                        <field name="employee_id"/>
+                        <field name="weight" column_invisible="parent.method != 'weighted'"/>
+                        <field name="value" column_invisible="parent.method != 'manual'"/>
+                        <field name="currency_id" column_invisible="1"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_distribute" string="Distribute" type="object" class="btn-primary" data-hotkey="q"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="incentive_target_distribute_wizard_action" model="ir.actions.act_window">
+        <field name="name">Distribute</field>
+        <field name="res_model">incentive.target.distribute.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <record id="incentive_target_apply_template_wizard_view_form" model="ir.ui.view">
+        <field name="name">incentive.target.apply.template.wizard.form</field>
+        <field name="model">incentive.target.apply.template.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <group>
+                        <field name="company_id" groups="base.group_multi_company"/>
+                        <field name="template_id"/>
+                        <field name="date_from"/>
+                        <field name="date_to"/>
+                    </group>
+                    <group>
+                        <field name="pos_config_id"/>
+                        <field name="region_id"/>
+                        <field name="team_id"/>
+                        <field name="employee_ids" widget="many2many_tags"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_apply" string="Apply" type="object" class="btn-primary" data-hotkey="q"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="incentive_target_apply_template_wizard_action" model="ir.actions.act_window">
+        <field name="name">Apply Template</field>
+        <field name="res_model">incentive.target.apply.template.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <record id="incentive_target_view_form_distribute" model="ir.ui.view">
+        <field name="name">incentive.target.form.distribute</field>
+        <field name="model">incentive.target</field>
+        <field name="inherit_id" ref="incentive_target_view_form"/>
+        <field name="arch" type="xml">
+            <button name="action_revise" position="after">
+                <button name="%(incentive_target_distribute_wizard_action)d" string="Distribute" type="action"
+                    groups="sales_and_pos_commission_first_end_to_end_slice.group_incentive_admin"
+                    context="{'default_target_id': id}" invisible="not id"/>
+                <button name="%(incentive_target_apply_template_wizard_action)d" string="Apply template" type="action"
+                    groups="sales_and_pos_commission_first_end_to_end_slice.group_incentive_admin"/>
+            </button>
+        </field>
+    </record>
+
+    <record id="incentive_target_view_list_apply_template" model="ir.ui.view">
+        <field name="name">incentive.target.list.apply.template</field>
+        <field name="model">incentive.target</field>
+        <field name="inherit_id" ref="incentive_target_view_list"/>
+        <field name="arch" type="xml">
+            <list position="inside">
+                <header>
+                    <button name="%(incentive_target_apply_template_wizard_action)d" string="Apply template"
+                        type="action" display="always"
+                        groups="sales_and_pos_commission_first_end_to_end_slice.group_incentive_admin"/>
+                </header>
+            </list>
+        </field>
+    </record>
+</odoo>

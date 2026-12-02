@@ -1,0 +1,6 @@
+id,name,model_id,group_id/id,operation,domain
+access_incentive_target_template_admin,incentive.target.template admin,incentive.target.template,group_incentive_admin,crud,"[('company_id', 'in', company_ids)]"
+access_incentive_target_template_line_admin,incentive.target.template.line admin,incentive.target.template.line,group_incentive_admin,crud,"[('company_id', 'in', company_ids)]"
+access_incentive_target_distribute_wizard_admin,incentive.target.distribute.wizard admin,incentive.target.distribute.wizard,group_incentive_admin,crud,
+access_incentive_target_distribute_line_admin,incentive.target.distribute.line admin,incentive.target.distribute.line,group_incentive_admin,crud,
+access_incentive_target_apply_template_wizard_admin,incentive.target.apply.template.wizard admin,incentive.target.apply.template.wizard,group_incentive_admin,crud,
