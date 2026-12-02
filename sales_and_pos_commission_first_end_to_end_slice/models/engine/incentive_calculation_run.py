@@ -45,7 +45,7 @@ class IncentiveCalculationRun(models.Model):
 
         Requirements: FR-SAP-0039
         """
-        self._reach_companies_with_pending_events()
+        self._warn_unreached_companies()
         for company in self.env.user.company_ids:
             env = self.with_context(allowed_company_ids=[company.id]).env
             while True:
@@ -58,11 +58,11 @@ class IncentiveCalculationRun(models.Model):
                     return
 
     @api.model
-    def _reach_companies_with_pending_events(self):
-        """Give the engine user every company that has pending events, and say so in the log.
+    def _warn_unreached_companies(self):
+        """Warn in the log about companies with pending events the engine user cannot reach.
 
         A company the user cannot reach is never processed and shows no run, so its events would
-        wait for ever without a sign.
+        wait for ever without a sign. Companies are added to the engine user by hand (answered).
 
         Requirements: FR-SAP-0039, NFR-SAP-0006
         """
@@ -71,6 +71,3 @@ class IncentiveCalculationRun(models.Model):
         if not missing:
             return
         _logger.warning('Incentive engine user cannot reach companies %s with pending events', sorted(missing))
-        if self.env.user == self.env.ref('sales_and_pos_commission_first_end_to_end_slice.incentive_engine_user'):
-            # elevated write: the technical user has no right to edit its own companies; only it, only these
-            self.env.user.sudo().write({'company_ids': [(4, company_id) for company_id in sorted(missing)]})
