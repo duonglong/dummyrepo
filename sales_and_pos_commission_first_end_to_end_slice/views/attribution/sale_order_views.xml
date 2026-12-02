@@ -5,6 +5,25 @@
         <field name="model">sale.order</field>
         <field name="inherit_id" ref="sale.view_order_form"/>
         <field name="arch" type="xml">
+            <xpath expr="//field[@name='order_line']/list" position="inside">
+                <field name="incentive_participants_summary" string="Participants" groups="sales_and_pos_commission_first_end_to_end_slice.group_incentive_sales_rep,sales_and_pos_commission_first_end_to_end_slice.group_incentive_sales_manager,sales_and_pos_commission_first_end_to_end_slice.group_incentive_admin"/>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/form/group" position="after">
+                <group groups="sales_and_pos_commission_first_end_to_end_slice.group_incentive_sales_rep,sales_and_pos_commission_first_end_to_end_slice.group_incentive_sales_manager,sales_and_pos_commission_first_end_to_end_slice.group_incentive_admin" invisible="display_type">
+                    <field name="incentive_participant_ids" string="Participants"
+                           readonly="not parent.incentive_participants_editable"
+                           context="{'default_company_id': parent.company_id}">
+                        <list editable="bottom">
+                            <field name="employee_id" options="{'no_create': True}"/>
+                            <field name="role_id" options="{'no_create': True}"/>
+                            <field name="share_percent"/>
+                        </list>
+                    </field>
+                </group>
+            </xpath>
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="incentive_participants_editable" invisible="1"/>
+            </xpath>
             <xpath expr="//notebook" position="inside">
                 <page string="Incentive credit" name="incentive_credit"
                       groups="sales_and_pos_commission_first_end_to_end_slice.group_incentive_sales_rep,sales_and_pos_commission_first_end_to_end_slice.group_incentive_admin">
