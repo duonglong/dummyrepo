@@ -36,7 +36,7 @@ def historical_weights(parent, employees) -> list:
     date_from, date_to = previous_period(parent)
     rows = parent.env['incentive.target.assignment']._read_group(
         [('assignee_type', '=', 'employee'), ('employee_id', 'in', employees.ids),
-         ('target_id.state', '=', 'published'), ('target_id.company_id', '=', parent.company_id.id),
+         ('measure', '=', parent.measure), ('target_id.state', '=', 'published'), ('target_id.company_id', '=', parent.company_id.id),
          ('target_id.date_from', '>=', date_from), ('target_id.date_to', '<=', date_to)],
         ['employee_id'], ['actual_amount:sum'])
     actual = {employee.id: total for employee, total in rows}
@@ -52,6 +52,11 @@ def split(parent, method: str, lines) -> list:
     'no_lines', 'manual_difference' and 'no_weight'.
     """
     env = parent.env
+    if parent.state == 'superseded':
+        raise IncentiveRefusal(env._("Only the current version of a target can be distributed."), 'not_current')
+    if parent.env['incentive.target'].search_count([('parent_id', '=', parent.id)], limit=1):
+        raise IncentiveRefusal(env._("This target is already distributed: its child targets add up to it."),
+                               'already_distributed')
     if not lines:
         raise IncentiveRefusal(env._("Add at least one employee to distribute to."), 'no_lines')
     total = money.to_decimal(parent.target_amount)
@@ -62,7 +67,7 @@ def split(parent, method: str, lines) -> list:
         if difference:
             raise IncentiveRefusal(env._(
                 "The values add up to %(sum)s but the target is %(total)s: the difference is %(difference)s.",
-                sum=_amount(sum(values, Decimal('0'))), total=_amount(total), difference=_amount(abs(difference))),
+                sum=_amount(sum(values, Decimal('0')), parent.currency_id), total=_amount(total, parent.currency_id), difference=_amount(abs(difference), parent.currency_id)),
                 'manual_difference')
         return [float(value) for value in values]
     if method == 'equal':
@@ -77,8 +82,8 @@ def split(parent, method: str, lines) -> list:
         raise IncentiveRefusal(env._("The weights must add up to more than zero."), 'no_weight') from None
 
 
-def _amount(value: Decimal) -> str:
-    return '%.2f' % value
+def _amount(value: Decimal, currency) -> str:
+    return '%.*f' % (currency.decimal_places, value)
 
 
 def child_values(parent, employee, value: float) -> dict:

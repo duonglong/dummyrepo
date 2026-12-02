@@ -79,6 +79,36 @@ class TestDistribute(DistributeCommon):
         with self.assertRaises(UserError):
             wizard.action_distribute()
 
+    def test_distributing_twice_is_refused(self):
+        parent = self._parent(100.0)
+        self._form(parent, 'equal', [{'employee': self.anna}, {'employee': self.ben}]).action_distribute()
+        wizard = self._form(parent, 'equal', [{'employee': self.anna}, {'employee': self.ben}])
+        with self.assertRaises(UserError):
+            wizard.action_distribute()
+        children = self.env['incentive.target'].search([('parent_id', '=', parent.id)])
+        self.assertEqual(sum(children.mapped('target_amount')), 100.0)
+
+    def test_historical_counts_only_the_actuals_of_the_parent_measure(self):
+        parent = self._parent(100.0)
+        previous = service.previous_period(parent)
+        other = [m for m, _label in parent._fields['measure'].selection if m != parent.measure][0]
+        for measure, amount in ((parent.measure, 10.0), (other, 1000.0)):
+            target = self.env['incentive.target'].create({
+                'name': 'Past %s' % measure, 'company_id': self.company.id, 'level': 'employee',
+                'employee_id': self.anna.id, 'measure': measure, 'period_type': parent.period_type,
+                'date_from': previous[0], 'date_to': previous[1], 'target_amount': 50.0,
+                'currency_id': self.currency.id})
+            target.action_publish()
+            assignment = target.assignment_ids[:1] or self.env['incentive.target.assignment'].create({
+                'target_id': target.id, 'assignee_type': 'employee', 'employee_id': self.anna.id,
+                'date_from': previous[0], 'date_to': previous[1]})
+            self.env.flush_all()
+            self.env.cr.execute(
+                'UPDATE incentive_target_assignment SET actual_amount = %s WHERE id = %s', (amount, assignment.id))
+            assignment.invalidate_recordset()
+        weights = service.historical_weights(parent, self.anna + self.ben)
+        self.assertEqual(weights, [Decimal('10'), Decimal('0')])
+
     def test_other_users_cannot_use_the_dialog(self):
         parent = self._parent(100.0)
         for user in (self.cashier_user, self.sup, self.reviewer):
