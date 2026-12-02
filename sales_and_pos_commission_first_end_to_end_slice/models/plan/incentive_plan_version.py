@@ -47,6 +47,9 @@ class IncentivePlanVersion(models.Model):
         'res.users', 'incentive_plan_version_terms_editor_rel', 'version_id', 'user_id', string='Editors of the Terms',
         copy=False, readonly=True,
         help="The people who changed the terms of this version. They cannot approve it.")
+    is_terms_editor = fields.Boolean(
+        compute='_compute_is_terms_editor',
+        help="Set when you authored this version or changed its terms: you cannot approve it.")
     previous_version_id = fields.Many2one(
         'incentive.plan.version', string='Copied From', copy=False, readonly=True, ondelete='restrict')
     company_id = fields.Many2one('res.company', related='plan_id.company_id', store=True, index=True)
@@ -205,13 +208,20 @@ class IncentivePlanVersion(models.Model):
         if self.filtered(lambda version: version.date_end and version.date_end < version.date_start):
             raise ValidationError(self.env._("A version cannot end before it starts."))
 
+    @api.depends('author_id', 'terms_editor_ids')
+    @api.depends_context('uid')
+    def _compute_is_terms_editor(self):
+        for version in self:
+            version.is_terms_editor = self.env.user == version.author_id or self.env.user in version.terms_editor_ids
+
     @api.model_create_multi
     def create(self, vals_list):
         """Create draft versions, numbered after the plan's last one when no number is given.
 
         Requirements: FR-SAP-0009, FR-SAP-0010, FR-SAP-0011
 
-        The author is the first editor of the terms.
+        The person creating the version and its author are the first editors of the terms: the author is a value
+        the caller can name, so the acting user is recorded too.
         """
         next_number = {}
         for vals in vals_list:
@@ -224,8 +234,9 @@ class IncentivePlanVersion(models.Model):
             raise IncentiveRefusal(
                 self.env._("A new version always starts as a draft; approval is given through the Approve button."),
                 'invalid_transition')
-        for version in versions:
-            version._add_terms_editors(version.author_id)
+        versions._add_terms_editors(self.env.user)
+        for author in versions.author_id:
+            versions.filtered(lambda v: v.author_id == author)._add_terms_editors(author)
         return versions
 
     def write(self, vals):
@@ -282,8 +293,9 @@ class IncentivePlanVersion(models.Model):
             return
         # sudo: a reviewer may change a tier or a pool member without the right to write the version;
         # the write adds the editor link only, after the guard of the caller passed.
-        for version in self.sudo().filtered(lambda v: user not in v.terms_editor_ids):
-            super(IncentivePlanVersion, version).write({'terms_editor_ids': [Command.link(user.id)]})
+        missing = self.sudo().filtered(lambda v: user not in v.terms_editor_ids)
+        if missing:
+            super(IncentivePlanVersion, missing).write({'terms_editor_ids': [Command.link(user.id)]})
 
     def _apply_state(self, vals: dict) -> None:
         """Write state, approval and flag values; only the lifecycle service calls this."""

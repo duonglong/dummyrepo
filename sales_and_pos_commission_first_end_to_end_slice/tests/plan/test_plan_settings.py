@@ -137,3 +137,9 @@ class TestPlanSettings(PlanCommon):
             self.plan.with_user(self.u_bob).write({'channel': 'pos'})
         self.assertIn('new plan', str(caught.exception))
         self.assertEqual(self.plan.channel, 'sale')
+
+    def test_plan_flags_an_approved_version_for_the_form(self):
+        """Requirements: FR-SAP-069. The form reads channel, currency and company only once a version is approved."""
+        self.assertFalse(self.plan.has_approved_version)
+        self._approved(self._version())
+        self.assertTrue(self.plan.has_approved_version)
