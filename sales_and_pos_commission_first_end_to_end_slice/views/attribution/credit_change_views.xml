@@ -27,7 +27,7 @@
         <field name="model_id" ref="model_incentive_attribution_change"/>
         <field name="group_id" ref="group_incentive_sales_manager"/>
         <field name="operation">ru</field>
-        <field name="domain">[('company_id', 'in', company_ids), '|', ('requester_id', '=', user.id), ('line_ids.employee_id.parent_id.user_id', '=', user.id)]</field>
+        <field name="domain">[('company_id', 'in', company_ids), '|', ('requester_id', '=', user.id), '|', ('line_ids.employee_id.parent_id.user_id', '=', user.id), '&amp;', '|', ('line_ids.employee_id.parent_id', '=', False), ('line_ids.employee_id.parent_id.user_id', '=', False), ('line_ids.employee_id.user_id.crm_team_member_ids.crm_team_id.user_id', '=', user.id)]</field>
     </record>
     <record id="access_incentive_attribution_change_admin" model="ir.access">
         <field name="name">incentive.attribution.change admin read</field>
@@ -76,7 +76,7 @@
         <field name="model_id" ref="model_incentive_attribution_change_line"/>
         <field name="group_id" ref="group_incentive_sales_manager"/>
         <field name="operation">r</field>
-        <field name="domain">[('company_id', 'in', company_ids), '|', ('change_id.requester_id', '=', user.id), ('change_id.line_ids.employee_id.parent_id.user_id', '=', user.id)]</field>
+        <field name="domain">[('company_id', 'in', company_ids), '|', ('change_id.requester_id', '=', user.id), '|', ('change_id.line_ids.employee_id.parent_id.user_id', '=', user.id), '&amp;', '|', ('change_id.line_ids.employee_id.parent_id', '=', False), ('change_id.line_ids.employee_id.parent_id.user_id', '=', False), ('change_id.line_ids.employee_id.user_id.crm_team_member_ids.crm_team_id.user_id', '=', user.id)]</field>
     </record>
     <record id="access_incentive_attribution_change_line_admin" model="ir.access">
         <field name="name">incentive.attribution.change.line admin read</field>
@@ -104,7 +104,7 @@
         <field name="model_id" ref="model_incentive_attribution"/>
         <field name="group_id" ref="group_incentive_sales_manager"/>
         <field name="operation">cud</field>
-        <field name="domain">[('company_id', 'in', company_ids), ('state', '=', 'captured'), ('employee_id.parent_id.user_id', '=', user.id)]</field>
+        <field name="domain">[('company_id', 'in', company_ids), ('state', '=', 'captured'), '|', ('employee_id.parent_id.user_id', '=', user.id), '&amp;', '|', ('employee_id.parent_id', '=', False), ('employee_id.parent_id.user_id', '=', False), ('employee_id.user_id.crm_team_member_ids.crm_team_id.user_id', '=', user.id)]</field>
     </record>
 
     <record id="access_incentive_attribution_gap_supervisor" model="ir.access">

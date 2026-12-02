@@ -1,4 +1,4 @@
-from odoo import api, fields, models
+from odoo import Command, api, fields, models
 from odoo.exceptions import UserError
 
 from odoo.addons.sales_and_pos_commission_first_end_to_end_slice.services.attribution import change as change_service
@@ -60,8 +60,7 @@ class IncentiveAttributionChange(models.Model):
         vals_list = [self._with_source(dict(vals, requester_id=self.env.user.id), adjustment) for vals in vals_list]
         changes = super(IncentiveAttributionChange, self.with_context(**{SERVICE_KEY: SERVICE})).create(vals_list)
         changes = changes.with_env(self.env)
-        if changes.filtered(lambda c: c.state != 'pending' or c.approver_id or c.decided_on or (
-                c.is_adjustment and not adjustment)):
+        if changes.filtered(lambda c: c.state != 'pending' or c.approver_id or c.decided_on):
             raise IncentiveRefusal(self.env._('A request starts pending.'), 'change_state')
         for change in changes:
             change._complete_and_check(adjustment)
@@ -71,19 +70,31 @@ class IncentiveAttributionChange(models.Model):
         """Return ``vals`` with the order's company and store, after the order was checked to exist and be readable."""
         source = change_service.source_of(self.env, vals.get('source_model'), vals.get('source_id'))
         values = {k: v for k, v in vals.items() if k not in ('state', 'approver_id', 'decided_on', 'decision_note')}
+        values['line_ids'] = self._new_lines_only(values.get('line_ids'))
         if not adjustment:
             values.update(is_adjustment=False, reason_code_id=False)
         return dict(values, company_id=source.company_id.id,
                     pos_config_id=source.config_id.id if source._name == 'pos.order' else False)
+
+    def _new_lines_only(self, commands):
+        """Keep only the lines a request may bring: new ones with a person, a role and a new share."""
+        allowed = {'employee_id', 'role_id', 'new_share_percent'}
+        lines = []
+        for command in commands or []:
+            if not (isinstance(command, (list, tuple)) and len(command) == 3 and command[0] == Command.CREATE
+                    and isinstance(command[2], dict) and set(command[2]) <= allowed):
+                raise IncentiveRefusal(self.env._('A request holds new credit lines only.'), 'change_locked')
+            lines.append(command)
+        return lines
 
     def _complete_and_check(self, adjustment):
         """Refuse a locked period, add the old shares to the lines and check the new ones against the plan."""
         self.ensure_one()
         source = change_service.source_of(self.env, self.source_model, self.source_id)
         if change_service.source_period_state(source) == 'locked' and not adjustment:
-            raise UserError(self.env._(
+            raise IncentiveRefusal(self.env._(
                 "The period of this order is locked. Raise the change as an adjustment with the reason code "
-                "%s.", change_service.ADJUSTMENT_REASON))
+                "%s.", change_service.ADJUSTMENT_REASON), 'period_locked')
         rows = change_service.captured_rows(self.env, self.source_model, self.source_id)
         groups = change_service.credit_groups(rows)
         current = rows.browse(groups[min(groups)].ids) if groups else rows

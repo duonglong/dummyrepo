@@ -54,3 +54,13 @@ class TestGaps(ChangeCommon):
         self.env['incentive.attribution.gap'].with_user(self.sup).action_open_gaps()
         rows = self.env['incentive.attribution.gap'].with_user(self.sup).search([])
         self.assertIn((order.id, 'no employee'), {(r.res_id, r.reason) for r in rows if r.res_model == 'pos.order'})
+
+    def test_a_supervisor_is_listed_the_gaps_of_their_own_stores_only(self):
+        self._periods()
+        self.sup.write({'group_ids': [Command.link(self.env.ref('point_of_sale.group_pos_user').id)]})
+        mine = self._paid_pos_order_no_employee(day='2026-12-05', price=11.0)
+        other = self._paid_pos_order_no_employee(day='2026-12-05', price=12.0)
+        self.sup.incentive_pos_config_ids = mine.config_id
+        other.config_id = self.env['pos.config'].create({'name': 'Other store'})
+        rows = service('attribution.gaps').gaps(self.env(user=self.sup.id), self._period(2026, 12))
+        self.assertEqual({get(r, 'res_id') for r in rows if get(r, 'res_model') == 'pos.order'}, {mine.id})

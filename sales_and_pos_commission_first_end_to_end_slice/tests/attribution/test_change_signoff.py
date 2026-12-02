@@ -135,3 +135,53 @@ class TestChangeSignoff(ChangeCommon):
             self._approve(change, self.mgr)
         self.assertEqual(caught.exception.code, 'adjustment_route')
         self.assertEqual(self._shares(order), {self.ben: 100.0})
+
+    def test_a_period_locked_after_the_request_refuses_the_approval(self):
+        order = self._captured_order()
+        change = self._request(order, self._fifty_fifty())
+        self._lock(self._period(2026, 12))
+        with self.assertRaises(IncentiveRefusal) as caught:
+            self._approve(change, self.mgr)
+        self.assertEqual(caught.exception.code, 'period_locked')
+        self.assertEqual(self._shares(order), {self.ben: 100.0})
+
+    def test_a_request_in_a_locked_period_carries_the_period_locked_code(self):
+        order = self._captured_order()
+        self._lock(self._period(2026, 12))
+        with self.assertRaises(IncentiveRefusal) as caught:
+            self._request(order, self._fifty_fifty())
+        self.assertEqual(caught.exception.code, 'period_locked')
+
+    def test_forged_old_shares_or_line_commands_other_than_new_lines_are_refused(self):
+        order = self._captured_order()
+        base = {'source_model': 'sale.order', 'source_id': order.id, 'reason': 'x'}
+        line = {'employee_id': self.ben.id, 'role_id': self._role('deal_owner').id, 'new_share_percent': 50.0}
+        model = self.env['incentive.attribution.change'].with_user(self.rep_user)
+        with self.assertRaises(IncentiveRefusal):
+            model.create(dict(base, line_ids=[(0, 0, dict(line, old_share_percent=7.0))]))
+        with self.assertRaises(IncentiveRefusal):
+            model.create(dict(base, line_ids=[(1, 1, line)]))
+        with self.assertRaises(IncentiveRefusal):
+            model.create(dict(base, line_ids=[(4, 1)]))
+
+    def test_the_audit_event_logs_every_credit_group_superseded(self):
+        order = self._captured_order()
+        change = self._request(order, self._fifty_fifty())
+        self._approve(change, self.mgr)
+        event = self.env['incentive.audit.event'].search([
+            ('res_model', '=', 'incentive.attribution.change'), ('res_id', '=', change.id)])
+        self.assertEqual({(p['employee_id'], p['share_percent']) for p in event.old_values['participants']},
+                         {(self.ben.id, 100.0)})
+        self.assertTrue(all('version_id' in p and 'line_id' in p for p in event.old_values['participants']))
+
+    def test_a_sales_team_leader_signs_off_when_the_employee_has_no_direct_manager(self):
+        order = self._captured_order()
+        self.ben.parent_id = False
+        self.rep2_emp.parent_id = False
+        team = self.env['crm.team'].create({'name': 'Team Ben', 'user_id': self.mgr.id})
+        for employee in self.ben | self.rep2_emp:
+            self.env['crm.team.member'].create({'crm_team_id': team.id, 'user_id': employee.user_id.id})
+        change = self._request(order, self._fifty_fifty())
+        self.assertIn(change, self.env['incentive.attribution.change'].with_user(self.mgr).search([]))
+        self._approve(change, self.mgr)
+        self.assertEqual(self._shares(order), {self.ben: 50.0, self.rep2_emp: 50.0})

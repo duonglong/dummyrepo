@@ -146,8 +146,9 @@ def approve(change, user):
     plan's cap and roles; one audit event holds the old and new credit, requester, approver and time.
     """
     change = _decidable(change, user)
+    _check_period_open(change)
     check_change_split(change)
-    old = _participants(change, 'old_share_percent')
+    old = _captured_participants(change)
     _apply(change)
     now = fields.Datetime.now()
     change.with_context(**{CHANGE_CONTEXT_KEY: CHANGE_SENTINEL}).write({
@@ -176,6 +177,24 @@ def refuse(change, user, note: str):
     return change
 
 
+def _check_period_open(change) -> None:
+    """Refuse to apply a change once the period of its order was locked after the request."""
+    # sudo: the approver may hold no native sales or POS right; only the date, company and period state are read.
+    source = change.env[change.source_model].sudo().browse(change.source_id).exists()
+    if source and source_period_state(source) == 'locked':
+        raise IncentiveRefusal(change.env._(
+            'The period of this order is locked. Raise the change as an adjustment with the reason code %s.',
+            ADJUSTMENT_REASON), 'period_locked')
+
+
+def _captured_participants(change) -> list:
+    """The credit now captured on the source, every (plan version, line) group, before it is superseded."""
+    rows = captured_rows(change.env, change.source_model, change.source_id)
+    return [{'employee_id': row.employee_id.id, 'employee': row.employee_id.name, 'role': row.role_id.name,
+             'share_percent': row.share_percent, 'version_id': row.version_id.id, 'line_id': row.line_id}
+            for row in rows]
+
+
 def _decidable(change, user):
     """Return ``change`` in the environment of ``user`` when ``user`` may decide it, else raise a refusal."""
     change = change.with_user(user)
@@ -185,6 +204,9 @@ def _decidable(change, user):
         change.check_access('read')
     except AccessError as error:
         raise IncentiveRefusal(env._('You have no right to approve this item.'), 'no_right') from error
+    # Two approvals of the same change wait here for each other; the second one then sees it decided.
+    env.cr.execute('SELECT 1 FROM incentive_attribution_change WHERE id = %s FOR UPDATE', [change.id])
+    change.invalidate_recordset(['state'])
     if change.state != 'pending':
         raise IncentiveRefusal(env._('This change was decided already.'), 'not_pending')
     approval.check_can_approve(change, user, APPROVAL_KIND)
