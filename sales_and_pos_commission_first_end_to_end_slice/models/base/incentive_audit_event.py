@@ -29,6 +29,7 @@ class IncentiveAuditEvent(models.Model):
         ('export_created', 'Export created'),
         ('ownership_handover', 'Ownership handover'),
         ('access_group_changed', 'Access group changed'),
+        ('store_default_changed', 'Store default employee changed'),
     ], required=True, readonly=True, index=True)
     res_model = fields.Char(string='Model', required=True, readonly=True)
     res_id = fields.Many2oneReference(string='Record', model_field='res_model', required=True, readonly=True)
