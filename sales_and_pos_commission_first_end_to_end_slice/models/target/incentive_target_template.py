@@ -48,7 +48,7 @@ class IncentiveTargetTemplate(models.Model):
         return domain + [('state', 'in', ('draft', 'published')), ('parent_id', '=', False)]
 
 
-class IncentiveTargetAssignment(models.Model):
+class IncentiveTargetAssignment(models.Model):  # sdd-allow: model-split the actual_amount column is built here for EMPTY-39 (attainment); incentive_target_assignment.py is outside this task's paths
     """The actual the assignment reached, read by the historical split.
 
     Built for EMPTY-39 (the attainment snapshot fills it); the distribute wizard only reads it.
