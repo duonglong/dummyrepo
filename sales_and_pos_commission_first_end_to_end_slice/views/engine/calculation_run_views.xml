@@ -61,7 +61,7 @@
         <field name="view_mode">list,form</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">No calculation runs yet</p>
-            <p>A run is recorded every five minutes by the background job.</p>
+            <p>A run is recorded when the background job takes pending events.</p>
         </field>
     </record>
 

@@ -39,9 +39,9 @@ def process_pending(env, company, limit: int = BATCH_LIMIT) -> RunStats:
     """Process up to ``limit`` (at most 1,000) pending events of ``company`` and record the run.
 
     A transaction-level advisory lock per company serialises the runs: a second run of the company
-    returns at once with no run record, as does a company with no event a handler can take. Events are taken with FOR UPDATE SKIP LOCKED, so two runs never
-    take the same event. Each event
-    runs in its own savepoint: a handler that raises marks its event failed with the error and the
+    returns at once with no run record, as does a company with no event a handler can take. Events
+    are taken with FOR UPDATE SKIP LOCKED, so two runs never take the same event. Each event runs
+    in its own savepoint: a handler that raises marks its event failed with the error and the
     others still complete.
 
     Requirements: FR-SAP-0039, NFR-SAP-0006
