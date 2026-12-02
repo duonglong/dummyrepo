@@ -33,9 +33,10 @@ class IncentiveAttribution(models.Model):
     line_id = fields.Integer(
         index=True, help="Id of the order line this credit is limited to. 0 means the whole order: every line "
                          "that has no credit row of its own.")
-    order_id = fields.Many2one('sale.order', string='Sales Order', ondelete='cascade', index=True, check_company=True)
+    order_id = fields.Many2one('sale.order', string='Sales Order', ondelete='set null', index=True,
+        check_company=True, help="Set on a participant. Captured credit keeps its source in the source fields only.")
     order_line_id = fields.Many2one(
-        'sale.order.line', string='Order Line', ondelete='cascade', index=True, check_company=True)
+        'sale.order.line', string='Order Line', ondelete='set null', index=True, check_company=True)
     version_id = fields.Many2one('incentive.plan.version', string='Plan Version', ondelete='restrict', index=True)
     employee_id = fields.Many2one('hr.employee', required=True, ondelete='restrict', index=True, check_company=True)
     pos_config_id = fields.Many2one('pos.config', string='Store', ondelete='restrict', index='btree_not_null')

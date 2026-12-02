@@ -72,3 +72,16 @@ class TestHandoverLinked(AttributionCommon):
         settled.write({'sale_order_origin_id': sale.id, 'sale_order_line_id': sale.order_line.id})
         credited = self._capture(pos, self._sales_version('cashier'))
         self.assertEqual({a.line_id for a in credited}, {fresh.id})
+
+    def test_deleting_a_cancelled_order_keeps_its_captured_credit(self):
+        """Requirements: BR-SAP-0003. Native deletion of a cancelled order must not erase captured credit."""
+        order = self._order(self.rep_user)
+        order.incentive_participant_ids = [self._participant(self.rep2_emp, 'assisted_by', 30.0)]
+        credit = self._capture(order, self._sales_version())
+        order_id = order.id
+        order._action_cancel()
+        order.unlink()
+        self.assertTrue(credit.exists())
+        self.assertEqual(credit.source_id, order_id)
+        self.assertFalse(self.env['incentive.attribution'].search([
+            ('state', '=', 'participant'), ('source_id', '=', order_id)]))

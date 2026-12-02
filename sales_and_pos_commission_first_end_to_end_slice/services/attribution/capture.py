@@ -51,8 +51,6 @@ def capture(env, record, version):
     return Attribution.with_context(**{CAPTURE_CONTEXT_KEY: CAPTURE_SENTINEL}).create([{
         'company_id': record.company_id.id, 'state': 'captured', 'version_id': version.id,
         'source_model': record._name, 'source_id': record.id, 'line_id': credit.line_id,
-        'order_id': record.id if record._name == 'sale.order' else False,
-        'order_line_id': credit.line_id if record._name == 'sale.order' and credit.line_id else False,
         'employee_id': credit.employee.id, 'pos_config_id': config.id, 'origin': credit.origin,
         'role_id': roles[credit.role_code].id, 'share_percent': float(credit.percent),
     } for credit in credits])

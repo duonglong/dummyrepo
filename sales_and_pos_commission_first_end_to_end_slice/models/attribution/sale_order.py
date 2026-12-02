@@ -11,6 +11,16 @@ class SaleOrder(models.Model):
         domain=[('state', '=', 'participant'), ('order_line_id', '=', False)],
         help="People who share the credit of this order. Leave empty to credit by the plan's credit order.")
 
+    def unlink(self):
+        """Delete the participants of the orders with them; captured credit stays, by its source fields.
+
+        Requirements: BR-SAP-0003
+        """
+        # sudo: whoever may delete the order may lack the incentive right; only its own participants are removed.
+        self.env['incentive.attribution'].sudo().search([
+            ('state', '=', 'participant'), ('order_id', 'in', self.ids)]).unlink()
+        return super().unlink()
+
     def write(self, vals):
         """Write orders; a change of salesperson before credit is captured is logged.
 
