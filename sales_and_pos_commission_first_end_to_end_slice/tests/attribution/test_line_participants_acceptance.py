@@ -82,7 +82,7 @@ class TestLineParticipantsAcceptance(AttributionCommon):
         employees_on_phone = {a.employee_id for a in credited if a.line_id in (phone.id, 0)}
         self.assertIn(self.ben, employees_on_phone)
         self.assertNotIn(self.dana, employees_on_phone)
-        self.assertEqual({a.employee_id for a in credited if a.line_id == install.id}, self.dana)
+        self.assertEqual({a.employee_id for a in credited if a.line_id == install.id}, {self.dana})
 
     def test_shares_over_the_cap_on_a_line_are_refused_when_saved(self):
         self._split_version()
