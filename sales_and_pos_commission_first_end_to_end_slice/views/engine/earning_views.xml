@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ir.access rows live here: the file name of an access CSV is its model name, and the task path ir.access.ledger.csv would load as another model -->
+    <record id="access_incentive_earning_cashier" model="ir.access">
+        <field name="name">incentive.earning cashier</field>
+        <field name="model_id" ref="model_incentive_earning"/>
+        <field name="group_id" ref="group_incentive_cashier"/>
+        <field name="operation">r</field>
+        <field name="domain">[('company_id', 'in', company_ids), ('employee_id', '=', user.incentive_employee_id.id)]</field>
+    </record>
+    <record id="access_incentive_earning_sales_rep" model="ir.access">
+        <field name="name">incentive.earning sales rep</field>
+        <field name="model_id" ref="model_incentive_earning"/>
+        <field name="group_id" ref="group_incentive_sales_rep"/>
+        <field name="operation">r</field>
+        <field name="domain">[('company_id', 'in', company_ids), ('employee_id', '=', user.incentive_employee_id.id)]</field>
+    </record>
+    <record id="access_incentive_earning_supervisor" model="ir.access">
+        <field name="name">incentive.earning supervisor</field>
+        <field name="model_id" ref="model_incentive_earning"/>
+        <field name="group_id" ref="group_incentive_supervisor"/>
+        <field name="operation">r</field>
+        <field name="domain">[('company_id', 'in', company_ids), '|', ('pos_config_id', 'in', user.incentive_pos_config_ids.ids), ('employee_id', '=', user.incentive_employee_id.id)]</field>
+    </record>
+    <record id="access_incentive_earning_sales_manager" model="ir.access">
+        <field name="name">incentive.earning sales manager</field>
+        <field name="model_id" ref="model_incentive_earning"/>
+        <field name="group_id" ref="group_incentive_sales_manager"/>
+        <field name="operation">r</field>
+        <field name="domain">[('company_id', 'in', company_ids), '|', ('employee_id.parent_id.user_id', '=', user.id), ('employee_id', '=', user.incentive_employee_id.id)]</field>
+    </record>
+    <record id="access_incentive_earning_admin" model="ir.access">
+        <field name="name">incentive.earning admin</field>
+        <field name="model_id" ref="model_incentive_earning"/>
+        <field name="group_id" ref="group_incentive_admin"/>
+        <field name="operation">r</field>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="access_incentive_earning_reviewer" model="ir.access">
+        <field name="name">incentive.earning reviewer</field>
+        <field name="model_id" ref="model_incentive_earning"/>
+        <field name="group_id" ref="group_incentive_reviewer"/>
+        <field name="operation">r</field>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="access_incentive_earning_detail_viewer" model="ir.access">
+        <field name="name">incentive.earning detail viewer</field>
+        <field name="model_id" ref="model_incentive_earning"/>
+        <field name="group_id" ref="group_incentive_detail_viewer"/>
+        <field name="operation">r</field>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="access_incentive_credit_admin" model="ir.access">
+        <field name="name">incentive.credit admin</field>
+        <field name="model_id" ref="model_incentive_credit"/>
+        <field name="group_id" ref="group_incentive_admin"/>
+        <field name="operation">r</field>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="access_incentive_credit_reviewer" model="ir.access">
+        <field name="name">incentive.credit reviewer</field>
+        <field name="model_id" ref="model_incentive_credit"/>
+        <field name="group_id" ref="group_incentive_reviewer"/>
+        <field name="operation">r</field>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="access_incentive_credit_detail_viewer" model="ir.access">
+        <field name="name">incentive.credit detail viewer</field>
+        <field name="model_id" ref="model_incentive_credit"/>
+        <field name="group_id" ref="group_incentive_detail_viewer"/>
+        <field name="operation">r</field>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="access_incentive_credit_cashier" model="ir.access">
+        <field name="name">incentive.credit cashier</field>
+        <field name="model_id" ref="model_incentive_credit"/>
+        <field name="group_id" ref="group_incentive_cashier"/>
+        <field name="operation">r</field>
+        <field name="domain">[('company_id', 'in', company_ids), ('employee_id', '=', user.incentive_employee_id.id)]</field>
+    </record>
+    <record id="access_incentive_credit_sales_rep" model="ir.access">
+        <field name="name">incentive.credit sales rep</field>
+        <field name="model_id" ref="model_incentive_credit"/>
+        <field name="group_id" ref="group_incentive_sales_rep"/>
+        <field name="operation">r</field>
+        <field name="domain">[('company_id', 'in', company_ids), ('employee_id', '=', user.incentive_employee_id.id)]</field>
+    </record>
+
+    <!-- Odoo shows Export only to users of base.group_allow_export: these roles alone get it with their group -->
+    <record id="group_incentive_admin" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('base.group_allow_export'))]"/>
+    </record>
+    <record id="group_incentive_reviewer" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('base.group_allow_export'))]"/>
+    </record>
+    <record id="group_incentive_detail_viewer" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('base.group_allow_export'))]"/>
+    </record>
+
+    <record id="incentive_earning_view_list" model="ir.ui.view">
+        <field name="name">incentive.earning.list</field>
+        <field name="model">incentive.earning</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" decoration-muted="state == 'reversed'"
+                  decoration-warning="state in ('pending', 'held')">
+                <field name="period_id"/>
+                <field name="employee_id"/>
+                <field name="rule_id"/>
+                <field name="source_model" optional="hide"/>
+                <field name="pos_order_id" optional="show"/>
+                <field name="sale_order_id" optional="show"/>
+                <field name="eligible_base" sum="Base"/>
+                <field name="rate" optional="show"/>
+                <field name="conversion_rate" optional="hide"/>
+                <field name="amount" sum="Amount"/>
+                <field name="state" widget="badge"/>
+                <field name="hold_count" optional="hide"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="incentive_earning_view_form" model="ir.ui.view">
+        <field name="name">incentive.earning.form</field>
+        <field name="model">incentive.earning</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0">
+                <header>
+                    <field name="state" widget="statusbar" statusbar_visible="pending,earned,approved,exported"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group string="Source">
+                            <field name="pos_order_id" invisible="not pos_order_id"/>
+                            <field name="sale_order_id" invisible="not sale_order_id"/>
+                            <field name="source_model"/>
+                            <field name="source_id"/>
+                            <field name="source_line_id"/>
+                            <field name="event_type"/>
+                            <field name="employee_id"/>
+                            <field name="role_id"/>
+                            <field name="share_percent"/>
+                        </group>
+                        <group string="Calculation">
+                            <field name="version_id"/>
+                            <field name="rule_id"/>
+                            <field name="eligible_base"/>
+                            <field name="rate"/>
+                            <field name="formula"/>
+                            <field name="calculated_amount"/>
+                            <field name="capped_amount"/>
+                            <field name="amount"/>
+                            <field name="currency_id"/>
+                        </group>
+                    </group>
+                    <group string="Currency">
+                        <group>
+                            <field name="source_currency_id"/>
+                            <field name="conversion_rate"/>
+                            <field name="rate_date"/>
+                        </group>
+                        <group>
+                            <field name="period_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="earning_key"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Holds" name="holds" invisible="not hold_ids">
+                            <field name="hold_ids">
+                                <list>
+                                    <field name="reason"/>
+                                    <field name="flag"/>
+                                    <field name="state" widget="badge"/>
+                                    <field name="released_by"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="incentive_earning_view_search" model="ir.ui.view">
+        <field name="name">incentive.earning.search</field>
+        <field name="model">incentive.earning</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="employee_id"/>
+                <field name="period_id"/>
+                <field name="pos_order_id"/>
+                <field name="sale_order_id"/>
+                <filter name="pending" string="Pending" domain="[('state', '=', 'pending')]"/>
+                <filter name="earned" string="Earned" domain="[('state', '=', 'earned')]"/>
+                <filter name="held" string="Held" domain="[('state', '=', 'held')]"/>
+                <separator/>
+                <filter name="reversed" string="Reversed" domain="[('state', '=', 'reversed')]"/>
+                <group>
+                    <filter name="group_period" string="Period" context="{'group_by': 'period_id'}"/>
+                    <filter name="group_state" string="State" context="{'group_by': 'state'}"/>
+                    <filter name="group_employee" string="Participant" context="{'group_by': 'employee_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="incentive_earning_action" model="ir.actions.act_window">
+        <field name="name">Earnings</field>
+        <field name="res_model">incentive.earning</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No earnings yet</p>
+            <p>An earning appears when a sale reaches its plan's milestone and the engine has run.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_incentive_ledger" name="Ledger" parent="menu_incentive_root" sequence="25"
+        groups="group_incentive_admin,group_incentive_reviewer,group_incentive_detail_viewer,group_incentive_supervisor,group_incentive_sales_manager,group_incentive_cashier,group_incentive_sales_rep"/>
+    <menuitem id="menu_incentive_earning" name="Earnings" parent="menu_incentive_ledger" sequence="10"
+        action="incentive_earning_action"/>
+</odoo>

@@ -32,6 +32,8 @@
         'views/attribution/sale_order_views.xml',
         'views/engine/source_event_views.xml',
         'views/engine/calculation_run_views.xml',
+        'views/engine/earning_views.xml',
+        'views/engine/hold_views.xml',
         'views/target/target_views.xml',
         'views/target/assignment_views.xml',
         'views/target/region_views.xml',

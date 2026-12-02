@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="access_incentive_hold_cashier" model="ir.access">
+        <field name="name">incentive.hold cashier</field>
+        <field name="model_id" ref="model_incentive_hold"/>
+        <field name="group_id" ref="group_incentive_cashier"/>
+        <field name="operation">r</field>
+        <field name="domain">[('company_id', 'in', company_ids), ('employee_id', '=', user.incentive_employee_id.id)]</field>
+    </record>
+    <record id="access_incentive_hold_sales_rep" model="ir.access">
+        <field name="name">incentive.hold sales rep</field>
+        <field name="model_id" ref="model_incentive_hold"/>
+        <field name="group_id" ref="group_incentive_sales_rep"/>
+        <field name="operation">r</field>
+        <field name="domain">[('company_id', 'in', company_ids), ('employee_id', '=', user.incentive_employee_id.id)]</field>
+    </record>
+    <record id="access_incentive_hold_supervisor" model="ir.access">
+        <field name="name">incentive.hold supervisor</field>
+        <field name="model_id" ref="model_incentive_hold"/>
+        <field name="group_id" ref="group_incentive_supervisor"/>
+        <field name="operation">r</field>
+        <field name="domain">[('company_id', 'in', company_ids), '|', ('earning_id.pos_config_id', 'in', user.incentive_pos_config_ids.ids), ('employee_id', '=', user.incentive_employee_id.id)]</field>
+    </record>
+    <record id="access_incentive_hold_sales_manager" model="ir.access">
+        <field name="name">incentive.hold sales manager</field>
+        <field name="model_id" ref="model_incentive_hold"/>
+        <field name="group_id" ref="group_incentive_sales_manager"/>
+        <field name="operation">r</field>
+        <field name="domain">[('company_id', 'in', company_ids), '|', ('employee_id.parent_id.user_id', '=', user.id), ('employee_id', '=', user.incentive_employee_id.id)]</field>
+    </record>
+    <record id="access_incentive_hold_admin" model="ir.access">
+        <field name="name">incentive.hold admin</field>
+        <field name="model_id" ref="model_incentive_hold"/>
+        <field name="group_id" ref="group_incentive_admin"/>
+        <field name="operation">r</field>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="access_incentive_hold_reviewer" model="ir.access">
+        <field name="name">incentive.hold reviewer</field>
+        <field name="model_id" ref="model_incentive_hold"/>
+        <field name="group_id" ref="group_incentive_reviewer"/>
+        <field name="operation">r</field>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="access_incentive_hold_detail_viewer" model="ir.access">
+        <field name="name">incentive.hold detail viewer</field>
+        <field name="model_id" ref="model_incentive_hold"/>
+        <field name="group_id" ref="group_incentive_detail_viewer"/>
+        <field name="operation">r</field>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="incentive_hold_view_list" model="ir.ui.view">
+        <field name="name">incentive.hold.list</field>
+        <field name="model">incentive.hold</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="earning_id"/>
+                <field name="employee_id"/>
+                <field name="reason"/>
+                <field name="flag"/>
+                <field name="state" widget="badge"/>
+                <field name="released_by" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="incentive_hold_view_form" model="ir.ui.view">
+        <field name="name">incentive.hold.form</field>
+        <field name="model">incentive.hold</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0">
+                <header>
+                    <field name="state" widget="statusbar" statusbar_visible="open,cleared"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="earning_id"/>
+                            <field name="employee_id"/>
+                            <field name="reason"/>
+                            <field name="flag"/>
+                        </group>
+                        <group>
+                            <field name="released_by"/>
+                            <field name="released_on"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="incentive_hold_view_search" model="ir.ui.view">
+        <field name="name">incentive.hold.search</field>
+        <field name="model">incentive.hold</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="employee_id"/>
+                <field name="reason"/>
+                <filter name="open" string="Open" domain="[('state', '=', 'open')]"/>
+                <group>
+                    <filter name="group_state" string="State" context="{'group_by': 'state'}"/>
+                    <filter name="group_reason" string="Reason" context="{'group_by': 'reason'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="incentive_hold_action" model="ir.actions.act_window">
+        <field name="name">Holds</field>
+        <field name="res_model">incentive.hold</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No holds</p>
+            <p>A hold appears when a check keeps an earning from being paid.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_incentive_hold" name="Holds" parent="menu_incentive_operations" sequence="30"
+        action="incentive_hold_action"/>
+</odoo>
