@@ -3,7 +3,10 @@
 Requirements: FR-SAP-0039, NFR-SAP-0001, BR-SAP-0010
 """
 from datetime import date
+import contextlib
 from unittest.mock import patch
+
+import psycopg2
 
 from odoo import fields
 
@@ -97,3 +100,31 @@ class TestIngest(M2Common):
             service('engine.ingest').record_event(self.env, 'probe_bad_amount', partner, date(2026, 12, 2), paid_amount='x')
         self.env.cr.execute('SELECT 1')
         self.assertFalse(self._events(partner))
+
+    def test_a_payment_redone_after_a_rollback_queues_its_event(self):
+        order = self._sale_order(self.rep_user, [(self._product('Rollback item', 2000.0), 1, 2000.0, 0.0, 0.0)], confirm=True)
+        invoice = order._create_invoices()
+        invoice.action_post()
+        with contextlib.suppress(ValueError), self.env.cr.savepoint():
+            self._register(invoice, 800.0)
+            raise ValueError('rolled back')
+        self._register(invoice, 800.0)
+        keys = self._events(invoice).filtered(lambda e: e.event_type == 'payment_changed').mapped('event_key')
+        self.assertEqual(keys, ['account.move:%d:payment_changed:120000' % invoice.id])
+
+    def test_a_credit_note_that_reverses_an_invoice_queues_a_refund_event(self):
+        order = self._sale_order(self.rep_user, [(self._product('Credit item', 300.0), 1, 300.0, 0.0, 0.0)], confirm=True)
+        invoice = order._create_invoices()
+        invoice.action_post()
+        credit = self.env['account.move.reversal'].with_context(
+            active_model='account.move', active_ids=invoice.ids).create({'journal_id': invoice.journal_id.id})\
+            .refund_moves()['res_id']
+        credit = self.env['account.move'].browse(credit)
+        credit.action_post()
+        self.assertEqual(self._events(credit).filtered(lambda e: e.event_type != 'payment_changed').mapped('event_type'), ['refund_posted'])
+
+    def test_a_database_error_in_a_hook_body_reaches_the_native_caller(self):
+        order = self._sale_order(self.rep_user, [(self._product('Dberr item', 50.0), 1, 50.0, 0.0, 0.0)])
+        with patch.object(service('engine.ingest'), 'record_event', side_effect=psycopg2.Error('boom')), \
+                self.assertRaises(psycopg2.Error):
+            order.action_confirm()

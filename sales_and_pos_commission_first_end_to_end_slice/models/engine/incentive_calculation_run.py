@@ -1,6 +1,10 @@
+import logging
+
 from odoo import api, fields, models
 
 from odoo.addons.sales_and_pos_commission_first_end_to_end_slice.services.engine import run as engine_run
+
+_logger = logging.getLogger(__name__)
 
 
 class IncentiveCalculationRun(models.Model):
@@ -41,6 +45,7 @@ class IncentiveCalculationRun(models.Model):
 
         Requirements: FR-SAP-0039
         """
+        self._reach_companies_with_pending_events()
         for company in self.env.user.company_ids:
             env = self.with_context(allowed_company_ids=[company.id]).env
             while True:
@@ -51,3 +56,21 @@ class IncentiveCalculationRun(models.Model):
                 if self.env.context.get('ir_cron_progress_id') and not self.env['ir.cron']._commit_progress(
                         handled, remaining=stats.pending):
                     return
+
+    @api.model
+    def _reach_companies_with_pending_events(self):
+        """Give the engine user every company that has pending events, and say so in the log.
+
+        A company the user cannot reach is never processed and shows no run, so its events would
+        wait for ever without a sign.
+
+        Requirements: FR-SAP-0039, NFR-SAP-0006
+        """
+        self.env.cr.execute("SELECT DISTINCT company_id FROM incentive_source_event WHERE state = 'pending'")
+        missing = {row[0] for row in self.env.cr.fetchall()} - set(self.env.user.company_ids.ids)
+        if not missing:
+            return
+        _logger.warning('Incentive engine user cannot reach companies %s with pending events', sorted(missing))
+        if self.env.user == self.env.ref('sales_and_pos_commission_first_end_to_end_slice.incentive_engine_user'):
+            # elevated write: the technical user has no right to edit its own companies; only it, only these
+            self.env.user.sudo().write({'company_ids': [(4, company_id) for company_id in sorted(missing)]})

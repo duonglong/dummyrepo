@@ -33,6 +33,7 @@ class IncentiveSourceEvent(models.Model):
 
     _event_key_uniq = models.Constraint('unique(event_key)', 'This source event already exists.')
     _company_state_idx = models.Index('(company_id, state, id)')
+    _document_idx = models.Index('(res_model, res_id, event_type)')
 
     def action_retry(self):
         """Put failed events back to pending so the next run takes them again (administrators only).

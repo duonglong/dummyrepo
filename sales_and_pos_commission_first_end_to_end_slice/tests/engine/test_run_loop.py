@@ -98,3 +98,21 @@ class TestRunLoop(M2Common):
                 patch.object(type(self.env.cr), 'execute', locked):
             stats = service('engine.run').process_pending(self.env, self.company)
         self.assertEqual((stats.run_id, stats.done), (None, 0))
+
+    def test_a_company_with_nothing_to_take_leaves_no_run(self):
+        company_b = self.env['res.company'].create({'name': 'Run Company B'})
+        runs = self.env['incentive.calculation.run'].search_count([])
+        stats = service('engine.run').process_pending(self.env, company_b)
+        self.assertEqual((stats.run_id, stats.done), (None, 0))
+        self.assertEqual(self.env['incentive.calculation.run'].search_count([]), runs)
+
+    def test_the_cron_reaches_a_company_the_engine_user_lacked(self):
+        company_b = self.env['res.company'].create({'name': 'Run Company B'})
+        engine_user = self.env.ref('sales_and_pos_commission_first_end_to_end_slice.incentive_engine_user')
+        self._bulk_events(1, company_b)
+        self.assertNotIn(company_b, engine_user.company_ids)
+        with patch.dict(service('engine.run').HANDLERS, {'probe_bulk': lambda env, event: None}), \
+                mute_logger('odoo.addons.sales_and_pos_commission_first_end_to_end_slice'):
+            self.env['incentive.calculation.run'].with_user(engine_user)._cron_engine_run()
+        event = self.env['incentive.source.event'].search([('company_id', '=', company_b.id), ('event_type', '=', 'probe_bulk')])
+        self.assertEqual(event.state, 'done')

@@ -39,7 +39,7 @@ def process_pending(env, company, limit: int = BATCH_LIMIT) -> RunStats:
     """Process up to ``limit`` (at most 1,000) pending events of ``company`` and record the run.
 
     A transaction-level advisory lock per company serialises the runs: a second run of the company
-    returns at once with no run record. Events are taken with FOR UPDATE SKIP LOCKED, so two runs never
+    returns at once with no run record, as does a company with no event a handler can take. Events are taken with FOR UPDATE SKIP LOCKED, so two runs never
     take the same event. Each event
     runs in its own savepoint: a handler that raises marks its event failed with the error and the
     others still complete.
@@ -52,6 +52,13 @@ def process_pending(env, company, limit: int = BATCH_LIMIT) -> RunStats:
         return RunStats(None, 0, 0, 0, 0)
     Event = env['incentive.source.event']
     Event.flush_model()
+    env.cr.execute(
+        "SELECT 1 FROM incentive_source_event WHERE company_id = %s AND state = 'pending' "
+        'AND event_type = ANY(%s) LIMIT 1', (company.id, list(HANDLERS)))
+    if not env.cr.fetchone():
+        # nothing a handler could take: no run record, so the runs list keeps the passes that did work
+        pending, lag = _pending_summary(env, company)
+        return RunStats(None, 0, 0, pending, lag)
     # The run and event states are written by this service only: the models grant users no write,
     # so each of these writes is elevated, after the caller reached the engine through the cron or code.
     run = env['incentive.calculation.run'].sudo().create({

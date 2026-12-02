@@ -42,7 +42,8 @@ class AccountMove(models.Model):
                     # a draft or new row has no earlier payment state: its first computation is no change
                     before = dict(self.env.cr.fetchall())
         super()._compute_payment_state()
-        queued = self.env.cr.cache.setdefault('incentive_payment_residuals', {})
+        # precommit.data is emptied on a rollback or a rolled back flushing savepoint; cr.cache is not
+        queued = self.env.cr.precommit.data.setdefault('incentive_payment_residuals', {})
         with ingest.guarded():
             for move in self.filtered(lambda m: m.id in before):
                 cents = ingest.residual_cents(move.amount_residual)
