@@ -123,8 +123,8 @@ class IncentiveSimulatorLine(models.TransientModel):
         return {
             'channel': samples[0][1].channel, 'employee_id': samples[0][0].id, 'category_id': False,
             'quantity': float(sum(ctx.quantity for _, ctx in samples)),
-            'base_amount': float(sum(ctx.net_sales for _, ctx in samples)),
-            'cost_amount': float(sum(ctx.cost for _, ctx in samples))}
+            'base_amount': sum(ctx.net_sales for _, ctx in samples),
+            'cost_amount': sum(ctx.cost for _, ctx in samples)}
 
     def _context(self) -> LineCtx:
         return LineCtx(
@@ -159,7 +159,7 @@ class IncentiveSimulatorLine(models.TransientModel):
         skipped = ['%s: %s' % (rule.name, reason) for rule, reason in reasons.items() if rule not in matched]
         self.write({
             'matched_rule_ids': [Command.set(matched.ids)], 'skipped_text': '\n'.join(skipped),
-            'detail_text': '\n'.join(details), 'amount': float(total),
+            'detail_text': '\n'.join(details), 'amount': total,
             'attribution_text': self._attribution()})
 
     def _attribution(self) -> str:
