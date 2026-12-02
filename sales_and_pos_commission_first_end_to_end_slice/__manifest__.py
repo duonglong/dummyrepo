@@ -17,6 +17,7 @@
         'security/plan/ir.access-simulator.csv',
         'security/attribution/ir.access.csv',
         'security/target/ir.access.csv',
+        'security/target/ir.access-templates.csv',
         'data/base_data.xml',
         'data/plan_templates.xml',
         'data/ir_cron_data.xml',
@@ -34,6 +35,8 @@
         'views/target/target_views.xml',
         'views/target/assignment_views.xml',
         'views/target/region_views.xml',
+        'views/target/distribute_wizard_views.xml',
+        'views/target/template_views.xml',
         'views/close/period_views.xml',
     ],
 }

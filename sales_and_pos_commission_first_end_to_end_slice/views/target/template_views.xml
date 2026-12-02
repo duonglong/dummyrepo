@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="incentive_target_template_view_list" model="ir.ui.view">
+        <field name="name">incentive.target.template.list</field>
+        <field name="model">incentive.target.template</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="kind"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="incentive_target_template_view_form" model="ir.ui.view">
+        <field name="name">incentive.target.template.form</field>
+        <field name="model">incentive.target.template</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <h1><field name="name" placeholder="Template name"/></h1>
+                    <group>
+                        <field name="kind"/>
+                        <field name="company_id" groups="base.group_multi_company"/>
+                        <field name="currency_id" invisible="1"/>
+                    </group>
+                    <field name="line_ids">
+                        <list editable="bottom">
+                            <field name="level"/>
+                            <field name="measure"/>
+                            <field name="value"/>
+                            <field name="role"/>
+                            <field name="currency_id" column_invisible="1"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="incentive_target_template_view_search" model="ir.ui.view">
+        <field name="name">incentive.target.template.search</field>
+        <field name="model">incentive.target.template</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="incentive_target_template_action" model="ir.actions.act_window">
+        <field name="name">Target Templates</field>
+        <field name="res_model">incentive.target.template</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create the first target template</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_incentive_target_template" name="Templates" parent="menu_incentive_config" sequence="40"
+        action="incentive_target_template_action" groups="group_incentive_admin"/>
+</odoo>
