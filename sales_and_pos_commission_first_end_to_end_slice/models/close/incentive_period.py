@@ -32,6 +32,9 @@ class IncentivePeriod(models.Model):
     ], default='open', required=True, readonly=True, index=True, copy=False)
     frozen_on = fields.Datetime(readonly=True, copy=False)
     locked_on = fields.Datetime(readonly=True, copy=False)
+    created_by_source = fields.Char(
+        string='Created by a sale', readonly=True, copy=False,
+        help='The record whose placement created this month, when it was not created by hand.')
     anomaly_ids = fields.One2many('incentive.period.anomaly', 'period_id', readonly=True)
     anomaly_count = fields.Integer(compute='_compute_anomaly_count')
 

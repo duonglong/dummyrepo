@@ -1,6 +1,6 @@
 """Capture of the credit of a sale or POS order by the plan's precedence.
 
-Requirements: FR-SAP-0020, FR-SAP-0021, FR-SAP-0022, FR-SAP-0024, BR-SAP-0003
+Requirements: FR-SAP-0020, FR-SAP-0021, FR-SAP-0022, FR-SAP-0024, FR-SAP-072, BR-SAP-0003
 """
 from collections import namedtuple
 from decimal import Decimal
@@ -146,8 +146,22 @@ def _cashier(env, record, version):
     return [Credit(0, record.employee_id, 'pos_cashier', Decimal('100'), 'cashier')]
 
 
+def _store_default(env, record, version):
+    """Credit the active default employee of the store of a POS order in full; a sales order has no store.
+
+    Requirements: FR-SAP-072
+    """
+    if record._name != 'pos.order':
+        return []
+    # sudo: a user of the incentive groups may not read the store; only its default employee is read.
+    employee = record.session_id.config_id.sudo().incentive_default_employee_id
+    if not employee.active:
+        return []
+    return [Credit(0, employee, 'store_team', Decimal('100'), 'store_default')]
+
+
 def _no_credit(env, record, version):
-    """A source this build cannot resolve (the store default employee) credits nobody."""
+    """A source this build cannot resolve credits nobody."""
     return []
 
 
@@ -155,4 +169,5 @@ _STEPS = {
     'explicit': _explicit,
     'salesperson': _salesperson,
     'cashier': _cashier,
+    'store_default': _store_default,
 }
