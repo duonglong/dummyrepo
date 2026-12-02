@@ -15,7 +15,7 @@
                 <field name="error" optional="show"/>
                 <field name="company_id" groups="base.group_multi_company"/>
                 <field name="currency_id" column_invisible="1"/>
-                <button name="action_retry" type="object" string="Retry" icon="oi-arrows-h"
+                <button name="action_retry" type="object" string="Retry" icon="refresh"
                     invisible="state != 'failed'" groups="sales_and_pos_commission_first_end_to_end_slice.group_incentive_admin"/>
             </list>
         </field>
