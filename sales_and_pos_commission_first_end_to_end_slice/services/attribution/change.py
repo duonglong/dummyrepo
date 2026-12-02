@@ -70,6 +70,8 @@ def source_of(env, source_model: str, source_id: int):
 
 def _may_request(env, source) -> bool:
     user = env.user
+    if source._name == 'pos.order' and own_stores_only(user):
+        return source.config_id in user.incentive_pos_config_ids
     if source.with_user(user).has_access('read'):
         return True
     if source._name == 'pos.order' and source.config_id in user.incentive_pos_config_ids:
@@ -77,6 +79,13 @@ def _may_request(env, source) -> bool:
     own = user.incentive_employee_id | user.employee_ids
     credited = captured_rows(env, source._name, source.id).employee_id
     return bool(credited & own) or any(is_manager_of(user, employee) for employee in credited)
+
+
+def own_stores_only(user) -> bool:
+    """A supervisor who is neither a sales manager nor an administrator works the orders of their own stores only."""
+    prefix = 'sales_and_pos_commission_first_end_to_end_slice.group_incentive_'
+    return user.has_group(prefix + 'supervisor') and not (
+        user.has_group(prefix + 'sales_manager') or user.has_group(prefix + 'admin'))
 
 
 def source_period_state(record):
@@ -171,7 +180,7 @@ def refuse(change, user, note: str):
     now = fields.Datetime.now()
     change.with_context(**{CHANGE_CONTEXT_KEY: CHANGE_SENTINEL}).write({
         'state': 'refused', 'approver_id': user.id, 'decided_on': now, 'decision_note': note})
-    audit.log(change.env, 'attribution_changed', change, old={'participants': _participants(change, 'old_share_percent')},
+    audit.log(change.env, 'attribution_changed', change, old={'participants': _captured_participants(change)},
               new={'decision': 'refused', 'requester': change.requester_id.name, 'approver': user.name,
                    'decided_on': fields.Datetime.to_string(now), 'reason': change.reason}, note=note)
     return change

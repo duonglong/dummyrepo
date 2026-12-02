@@ -6,6 +6,8 @@ from datetime import datetime, time, timedelta
 
 import pytz
 
+from .change import own_stores_only
+
 POS_STATES = ('paid', 'done')
 
 
@@ -23,10 +25,10 @@ def gaps(env, period) -> list:
         return []
     start, end = _utc_bounds(period)
     rows = []
-    own_stores_only = _own_stores_only(env.user)
+    own_only = own_stores_only(env.user)
     pos_domain = [('company_id', '=', period.company_id.id), ('state', 'in', POS_STATES),
                   ('date_order', '>=', start), ('date_order', '<', end)]
-    if own_stores_only:
+    if own_only:
         pos_domain.append(('config_id', 'in', env.user.incentive_pos_config_ids.ids))
     for field, reason in (('employee_id', env._('no employee')), ('session_id', env._('no session')),
                           ('config_id', env._('no store'))):
@@ -34,7 +36,7 @@ def gaps(env, period) -> list:
         if field == 'employee_id':
             orders -= _credited(orders)
         rows += _rows(orders, reason)
-    if own_stores_only:
+    if own_only:
         return rows
     sales = env['sale.order'].search([
         ('company_id', '=', period.company_id.id), ('state', '!=', 'cancel'),
@@ -42,13 +44,6 @@ def gaps(env, period) -> list:
         '|', ('user_id', '=', False),
         '&', ('user_id.incentive_employee_id', '=', False), ('user_id.employee_ids', '=', False)])
     return rows + _rows(sales - _credited(sales), env._('no employee'))
-
-
-def _own_stores_only(user) -> bool:
-    """A supervisor who is neither a sales manager nor an administrator sees the orders of their own stores only."""
-    prefix = 'sales_and_pos_commission_first_end_to_end_slice.group_incentive_'
-    return user.has_group(prefix + 'supervisor') and not (
-        user.has_group(prefix + 'sales_manager') or user.has_group(prefix + 'admin'))
 
 
 def _rows(orders, reason: str) -> list:

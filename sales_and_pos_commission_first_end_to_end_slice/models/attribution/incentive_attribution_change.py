@@ -60,8 +60,6 @@ class IncentiveAttributionChange(models.Model):
         vals_list = [self._with_source(dict(vals, requester_id=self.env.user.id), adjustment) for vals in vals_list]
         changes = super(IncentiveAttributionChange, self.with_context(**{SERVICE_KEY: SERVICE})).create(vals_list)
         changes = changes.with_env(self.env)
-        if changes.filtered(lambda c: c.state != 'pending' or c.approver_id or c.decided_on):
-            raise IncentiveRefusal(self.env._('A request starts pending.'), 'change_state')
         for change in changes:
             change._complete_and_check(adjustment)
         return changes
@@ -69,7 +67,10 @@ class IncentiveAttributionChange(models.Model):
     def _with_source(self, vals, adjustment):
         """Return ``vals`` with the order's company and store, after the order was checked to exist and be readable."""
         source = change_service.source_of(self.env, vals.get('source_model'), vals.get('source_id'))
-        values = {k: v for k, v in vals.items() if k not in ('state', 'approver_id', 'decided_on', 'decision_note')}
+        allowed = {'source_model', 'source_id', 'reason', 'line_ids', 'requester_id'}
+        if adjustment:
+            allowed |= {'is_adjustment', 'reason_code_id'}
+        values = {k: v for k, v in vals.items() if k in allowed}
         values['line_ids'] = self._new_lines_only(values.get('line_ids'))
         if not adjustment:
             values.update(is_adjustment=False, reason_code_id=False)
@@ -95,19 +96,22 @@ class IncentiveAttributionChange(models.Model):
             raise IncentiveRefusal(self.env._(
                 "The period of this order is locked. Raise the change as an adjustment with the reason code "
                 "%s.", change_service.ADJUSTMENT_REASON), 'period_locked')
-        rows = change_service.captured_rows(self.env, self.source_model, self.source_id)
-        groups = change_service.credit_groups(rows)
-        current = rows.browse(groups[min(groups)].ids) if groups else rows
+        # Every credit group of the order is affected by an approval, so every person credited in any of
+        # them is a line: the form, the access rules and the sign-off check all read the same people.
+        old_shares = {}
+        for row in change_service.captured_rows(self.env, self.source_model, self.source_id):
+            key = (row.employee_id, row.role_id)
+            old_shares[key] = max(old_shares.get(key, 0.0), row.share_percent)
         lines = self.env['incentive.attribution.change.line'].with_context(**{SERVICE_KEY: SERVICE})
         known = {(line.employee_id, line.role_id): line for line in self.line_ids}
         missing = []
-        for row in current:
-            line = known.get((row.employee_id, row.role_id))
+        for (employee, role), share in old_shares.items():
+            line = known.get((employee, role))
             if line:
-                line.with_context(**{SERVICE_KEY: SERVICE}).write({'old_share_percent': row.share_percent})
+                line.with_context(**{SERVICE_KEY: SERVICE}).write({'old_share_percent': share})
             else:
-                missing.append({'change_id': self.id, 'employee_id': row.employee_id.id, 'role_id': row.role_id.id,
-                                'old_share_percent': row.share_percent, 'new_share_percent': 0.0})
+                missing.append({'change_id': self.id, 'employee_id': employee.id, 'role_id': role.id,
+                                'old_share_percent': share, 'new_share_percent': 0.0})
         lines.create(missing)
         self.line_ids.flush_recordset()
         change_service.check_change_split(self)
@@ -231,11 +235,12 @@ class IncentiveAttributionGap(models.TransientModel):
         Requirements: FR-SAP-0025, FR-SAP-0023
         """
         changes = self.env['incentive.attribution.change']
+        roles = {model: self.env.ref('sales_and_pos_commission_first_end_to_end_slice.role_' + code)
+                 for model, code in (('pos.order', 'pos_cashier'), ('sale.order', 'deal_owner'))}
         for gap in self:
             if not gap.employee_id or not (gap.note or '').strip():
                 raise UserError(self.env._('Choose the employee and give the reason for the change.'))
-            role = self.env.ref('sales_and_pos_commission_first_end_to_end_slice.role_%s' % (
-                'pos_cashier' if gap.res_model == 'pos.order' else 'deal_owner'))
+            role = roles[gap.res_model]
             changes |= change_service.request(
                 self.env, self.env[gap.res_model].browse(gap.res_id),
                 [{'employee_id': gap.employee_id.id, 'role_id': role.id, 'share_percent': 100.0}], gap.note)
