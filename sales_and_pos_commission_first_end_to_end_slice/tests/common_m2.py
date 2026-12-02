@@ -28,6 +28,11 @@ class M2Common(EngineCommon):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        # The simulator reads the picked orders as the logged-in user (no sudo), so the incentive
+        # administrator needs the sales and POS user rights to read sale.order and pos.order.
+        cls.adm.write({'group_ids': [
+            Command.link(cls.env.ref('sales_team.group_sale_salesman').id),
+            Command.link(cls.env.ref('point_of_sale.group_pos_user').id)]})
         cls.ben.parent_id = cls.eva
         cls.anna.parent_id = cls.eva
         cls.rep2_emp.parent_id = cls.eva
