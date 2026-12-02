@@ -46,3 +46,21 @@ class TestSafetyFindings(M2Common):
         rule = self._flat(2.0, name='Any', conditions=[group])
         version = self._testing_version([rule], budget_amount=10.0)
         self.assertEqual(safety.findings(version), [])
+
+    def test_number_range_with_minimum_above_maximum_never_matches(self):
+        """Requirements: FR-SAP-0017. Net sales at least 500 and at most 100 can never hold."""
+        low = {'node_type': 'leaf', 'dimension': 'net_sales', 'operator': 'gte', 'value_number': 500.0}
+        high = {'node_type': 'leaf', 'dimension': 'net_sales', 'operator': 'lte', 'value_number': 100.0}
+        rule = self._flat(2.0, name='Range', conditions=[low, high])
+        self.assertEqual(self._codes([rule], budget_amount=10.0), ['never_matches'])
+
+    def test_number_range_that_can_hold_is_not_flagged(self):
+        low = {'node_type': 'leaf', 'dimension': 'net_sales', 'operator': 'gte', 'value_number': 100.0}
+        high = {'node_type': 'leaf', 'dimension': 'net_sales', 'operator': 'lte', 'value_number': 500.0}
+        rule = self._flat(2.0, name='Range', conditions=[low, high])
+        self.assertEqual(self._codes([rule], budget_amount=10.0), [])
+
+    def test_rule_starting_after_it_ends_never_matches(self):
+        """Requirements: FR-SAP-0017."""
+        rule = dict(self._flat(2.0, name='Dates'), date_from='2026-12-31', date_to='2026-01-01')
+        self.assertEqual(self._codes([rule], budget_amount=10.0), ['never_matches'])

@@ -14,12 +14,12 @@
                         <field name="currency_id" column_invisible="1"/>
                         <field name="pos_order_id" readonly="sale_order_id"/>
                         <field name="sale_order_id" readonly="pos_order_id"/>
-                        <field name="channel"/>
-                        <field name="category_id"/>
-                        <field name="quantity"/>
-                        <field name="base_amount"/>
-                        <field name="cost_amount" optional="hide"/>
-                        <field name="employee_id" optional="show"/>
+                        <field name="channel" readonly="pos_order_id or sale_order_id"/>
+                        <field name="category_id" readonly="pos_order_id or sale_order_id"/>
+                        <field name="quantity" readonly="pos_order_id or sale_order_id"/>
+                        <field name="base_amount" readonly="pos_order_id or sale_order_id"/>
+                        <field name="cost_amount" optional="hide" readonly="pos_order_id or sale_order_id"/>
+                        <field name="employee_id" optional="show" readonly="pos_order_id or sale_order_id"/>
                         <field name="attainment_percent" optional="hide"/>
                         <field name="matched_rule_ids" widget="many2many_tags"/>
                         <field name="skipped_text"/>
