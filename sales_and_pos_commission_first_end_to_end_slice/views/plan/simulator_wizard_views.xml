@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="incentive_simulator_wizard_view_form" model="ir.ui.view">
+        <field name="name">incentive.simulator.wizard.form</field>
+        <field name="model">incentive.simulator.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <field name="currency_id" invisible="1"/>
+                <group>
+                    <field name="version_id"/>
+                </group>
+                <field name="line_ids">
+                    <list editable="bottom">
+                        <field name="currency_id" column_invisible="1"/>
+                        <field name="pos_order_id" readonly="sale_order_id"/>
+                        <field name="sale_order_id" readonly="pos_order_id"/>
+                        <field name="channel" readonly="pos_order_id or sale_order_id"/>
+                        <field name="category_id" readonly="pos_order_id or sale_order_id"/>
+                        <field name="quantity" readonly="pos_order_id or sale_order_id"/>
+                        <field name="base_amount" readonly="pos_order_id or sale_order_id"/>
+                        <field name="cost_amount" optional="hide" readonly="pos_order_id or sale_order_id"/>
+                        <field name="employee_id" optional="show" readonly="pos_order_id or sale_order_id"/>
+                        <field name="attainment_percent" optional="hide"/>
+                        <field name="matched_rule_ids" widget="many2many_tags"/>
+                        <field name="skipped_text"/>
+                        <field name="attribution_text" optional="hide"/>
+                        <field name="amount" sum="Total"/>
+                        <field name="detail_text" optional="hide"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_simulate" type="object" string="Simulate" class="btn-primary"
+                        data-hotkey="q"/>
+                    <button string="Close" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="incentive_simulator_wizard_action" model="ir.actions.act_window">
+        <field name="name">Rule Simulator</field>
+        <field name="res_model">incentive.simulator.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="menu_incentive_simulator" name="Rule Simulator" parent="menu_incentive_config" sequence="45"
+        action="incentive_simulator_wizard_action" groups="group_incentive_admin"/>
+</odoo>
