@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_incentive_targets" name="Targets" parent="menu_incentive_root" sequence="15"
+        groups="group_incentive_supervisor,group_incentive_sales_manager,group_incentive_admin,group_incentive_reviewer,group_incentive_detail_viewer"/>
+
+    <record id="incentive_target_view_list" model="ir.ui.view">
+        <field name="name">incentive.target.list</field>
+        <field name="model">incentive.target</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="level"/>
+                <field name="measure"/>
+                <field name="period_type"/>
+                <field name="date_from"/>
+                <field name="date_to"/>
+                <field name="target_amount" sum="Total"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="version_no"/>
+                <field name="state" widget="badge" decoration-success="state == 'published'" decoration-muted="state == 'superseded'"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="incentive_target_view_search" model="ir.ui.view">
+        <field name="name">incentive.target.search</field>
+        <field name="model">incentive.target</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="employee_id"/>
+                <field name="pos_config_id"/>
+                <field name="region_id"/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="published" string="Published" domain="[('state', '=', 'published')]"/>
+                <separator/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_level" string="Level" context="{'group_by': 'level'}"/>
+                    <filter name="group_measure" string="Measure" context="{'group_by': 'measure'}"/>
+                    <filter name="group_state" string="State" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="incentive_target_view_form" model="ir.ui.view">
+        <field name="name">incentive.target.form</field>
+        <field name="model">incentive.target</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_publish" groups="sales_and_pos_commission_first_end_to_end_slice.group_incentive_admin" string="Publish" type="object" class="btn-primary"
+                        invisible="state != 'draft' or not id"/>
+                    <button name="action_revise" groups="sales_and_pos_commission_first_end_to_end_slice.group_incentive_admin" string="Revise" type="object"
+                        invisible="state != 'published'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,published"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <h1><field name="name" placeholder="Target name" readonly="state != 'draft'"/></h1>
+                    <group>
+                        <group>
+                            <field name="level" readonly="state != 'draft'"/>
+                            <field name="region_id" invisible="level != 'region'" required="level == 'region'" readonly="state != 'draft'"/>
+                            <field name="pos_config_id" invisible="level not in ('store', 'pos_config')" required="level in ('store', 'pos_config')" readonly="state != 'draft'"/>
+                            <field name="team_id" invisible="level != 'team'" required="level == 'team'" readonly="state != 'draft'"/>
+                            <field name="employee_id" invisible="level != 'employee'" required="level == 'employee'" readonly="state != 'draft'"/>
+                            <field name="channel" invisible="level != 'channel'" readonly="state != 'draft'"/>
+                            <field name="product_categ_id" invisible="level != 'category'" readonly="state != 'draft'"/>
+                            <field name="product_id" invisible="level != 'product'" readonly="state != 'draft'"/>
+                            <field name="plan_id" readonly="state != 'draft'"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="measure" required="1" readonly="state != 'draft'"/>
+                            <field name="period_type" readonly="state != 'draft'"/>
+                            <field name="date_from" readonly="state != 'draft'"/>
+                            <field name="date_to" readonly="state != 'draft'"/>
+                            <field name="target_amount" readonly="state != 'draft'"/>
+                            <field name="currency_id" readonly="state != 'draft'"/>
+                        </group>
+                    </group>
+                    <group string="Version" invisible="state == 'draft' and not previous_version_id">
+                        <group>
+                            <field name="version_no"/>
+                            <field name="previous_version_id" invisible="not previous_version_id"/>
+                            <field name="effective_date" invisible="not previous_version_id"/>
+                            <field name="revision_reason" invisible="not previous_version_id"/>
+                        </group>
+                        <group>
+                            <field name="approver_id" invisible="state == 'draft'"/>
+                            <field name="published_at" invisible="state == 'draft'"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Assignments" name="assignments">
+                            <field name="assignment_ids" invisible="not id" context="{'default_target_id': id}">
+                                <list editable="bottom">
+                                    <field name="assignee_type"/>
+                                    <field name="employee_id" required="assignee_type == 'employee'" readonly="assignee_type != 'employee'"/>
+                                    <field name="team_id" required="assignee_type == 'team'" readonly="assignee_type != 'team'"/>
+                                    <field name="pos_config_id" required="assignee_type == 'store'" readonly="assignee_type != 'store'"/>
+                                    <field name="date_from"/>
+                                    <field name="date_to"/>
+                                    <field name="allocation_percent"/>
+                                    <field name="prorated_value"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="state" widget="badge" decoration-muted="state == 'ended'"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="incentive_target_revise_wizard_view_form" model="ir.ui.view">
+        <field name="name">incentive.target.revise.wizard.form</field>
+        <field name="model">incentive.target.revise.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="target_id" invisible="1"/>
+                    <field name="currency_id" invisible="1"/>
+                    <field name="new_value"/>
+                    <field name="effective_date"/>
+                    <field name="reason"/>
+                </group>
+                <footer>
+                    <button name="action_revise" string="Revise" type="object" class="btn-primary" data-hotkey="q"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="incentive_target_action" model="ir.actions.act_window">
+        <field name="name">Targets</field>
+        <field name="res_model">incentive.target</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create the first target</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_incentive_target" name="Targets" parent="menu_incentive_targets" sequence="10"
+        action="incentive_target_action"/>
+</odoo>
