@@ -38,6 +38,13 @@ class IncentiveCredit(models.Model):
     _credit_key_uniq = models.Constraint('UNIQUE(credit_key)', 'This participant is already credited for this line.')
     _company_period_idx = models.Index('(company_id, period_id)')
 
+    def write(self, vals):
+        """Refuse any edit: a credit is the snapshot the earnings were built on.
+
+        Requirements: BR-SAP-0001
+        """
+        raise IncentiveRefusal(self.env._('A credit cannot be edited.'), 'ledger_immutable')
+
     def unlink(self):
         """Refuse to delete a credit: the history of who was credited is kept.
 

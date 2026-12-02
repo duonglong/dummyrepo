@@ -3,11 +3,14 @@
 Requirements: FR-SAP-0012, FR-SAP-0031, FR-SAP-0040, BR-SAP-0002
 """
 from datetime import date
+from decimal import Decimal
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from odoo import Command
 from odoo.tests import tagged
 
-from ..common_m2 import M2Common
+from ..common_m2 import M2Common, service
 
 BUDGET = 1000000.0
 
@@ -72,6 +75,80 @@ class TestEarningFlatTiered(M2Common):
         earnings = self._earnings(self.ben)
         self.assertEqual(sum(earnings.filtered(lambda e: e.state == 'earned').mapped('amount')), 60.0)
         self.assertEqual(sum(earnings.filtered(lambda e: e.state == 'pending').mapped('amount')), 40.0)
+
+    def _staged_invoice(self, price=2000.0, **terms):
+        self._periods()
+        self._plan('sales_rep', [self._flat(5.0)], staged_release=True, budget_amount=BUDGET, **terms)
+        order = self._sale_order(self.rep_user, [(self._product('Step %s' % price, price), 1, price, 0.0, 0.0)],
+                                 confirm=True)
+        invoice = order._create_invoices()
+        invoice.action_post()
+        return invoice
+
+    def _pay(self, invoice, amount):
+        self.env['account.payment.register'].with_context(
+            active_model='account.move', active_ids=invoice.ids).create({'amount': amount})._create_payments()
+        self.env.flush_all()
+        self._run()
+
+    def test_each_payment_step_is_one_earning_and_a_replay_adds_nothing(self):
+        """Requirements: BR-SAP-0002, FR-SAP-0031, FR-SAP-0041: 800.00 then 700.00 paid of 2000.00 at 5%."""
+        invoice = self._staged_invoice(milestone='inv_paid', basis='paid')
+        self._pay(invoice, 800.0)
+        first_rest = self._earnings(self.ben).filtered(lambda e: e.state == 'pending')
+        self.assertEqual((first_rest.amount, sum(self._earnings(self.ben).filtered(lambda e: e.state == 'earned').mapped('amount'))),
+                         (60.0, 40.0))
+        self._pay(invoice, 700.0)
+        earnings = self._earnings(self.ben)
+        self.assertEqual(first_rest.state, 'reversed')
+        self.assertEqual(sorted(earnings.filtered(lambda e: e.state == 'earned').mapped('amount')), [35.0, 40.0])
+        self.assertEqual(earnings.filtered(lambda e: e.state == 'pending').mapped('amount'), [25.0])
+        count = self.env['incentive.earning'].search_count([])
+        self.env.cr.execute("UPDATE incentive_source_event SET state = 'pending'")
+        self._run()
+        self.assertEqual(self.env['incentive.earning'].search_count([]), count)
+
+    def test_invoice_posted_with_a_paid_basis_earns_nothing_until_paid(self):
+        """Requirements: FR-SAP-0031: the basis 'paid' takes its state from the invoice's payment data only."""
+        self._periods()
+        self._plan('sales_rep', [self._flat(5.0)], milestone='inv_posted', basis='paid', budget_amount=BUDGET)
+        order = self._sale_order(self.rep_user, [(self._product('Posted', 1000.0), 1, 1000.0, 0.0, 0.0)], confirm=True)
+        invoice = order._create_invoices()
+        invoice.action_post()
+        self.env.flush_all()
+        self._run()
+        self.assertFalse(self._earnings(self.ben))
+
+    def test_invoiced_basis_earns_nothing_on_an_order_confirmation(self):
+        """Requirements: FR-SAP-0031: invoiced revenue exists only on an invoice."""
+        self._periods()
+        self._plan('sales_rep', [self._flat(5.0)], milestone='so_confirmed', basis='invoiced', budget_amount=BUDGET)
+        self._sale_order(self.rep_user, [(self._product('Not invoiced', 1000.0), 1, 1000.0, 0.0, 0.0)], confirm=True)
+        self.env.flush_all()
+        self._run()
+        self.assertFalse(self._earnings(self.ben))
+
+    def test_one_employee_in_two_roles_earns_once_on_the_summed_share(self):
+        """Requirements: BR-SAP-0002, FR-SAP-0040: 30% and 20% of one employee are one participant of 50%."""
+        sales = service('engine.sales')
+        rows = [SimpleNamespace(employee_id=self.ben, role_id='originator', pos_config_id='store', share_percent=30.0),
+                SimpleNamespace(employee_id=self.ben, role_id='closer', pos_config_id='store', share_percent=20.0),
+                SimpleNamespace(employee_id=self.anna, role_id='closer', pos_config_id='store', share_percent=50.0)]
+        people = {person.employee_id: person for person in sales._per_employee(rows)}
+        self.assertEqual((len(people), people[self.ben].share_percent, people[self.ben].role_id),
+                         (2, 50.0, 'originator'))
+
+    def test_the_stored_rate_gives_back_the_stored_base(self):
+        """Requirements: FR-SAP-0040: the applied rate is the 6-decimal rate the ledger stores."""
+        sales = service('engine.sales')
+        usd = self.env.ref('base.USD')
+        eur = self.env.ref('base.EUR')
+        self.env['res.currency.rate'].create([
+            {'currency_id': currency.id, 'rate': 1.0, 'name': '2026-01-01', 'company_id': self.company.id}
+            for currency in (usd, eur) if currency != self.company.currency_id])
+        with patch.object(type(usd), '_get_conversion_rate', return_value=1 / 1.087):
+            rate = sales.conversion_rate(self.env, usd, eur, self.company, date(2026, 12, 2))
+        self.assertEqual(rate, Decimal('0.919963'))
 
     def test_unpaid_invoice_without_staged_release_earns_nothing(self):
         """Requirements: FR-SAP-0031: without staged release the commission waits for full payment."""

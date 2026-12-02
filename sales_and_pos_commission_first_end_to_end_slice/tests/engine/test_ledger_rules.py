@@ -6,6 +6,7 @@ The earning list and form are checked from the view definitions each role receiv
 """
 from lxml import etree
 
+from odoo import Command
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import tagged
 
@@ -47,10 +48,33 @@ class TestLedgerRules(M2Common):
             with self.assertRaises(IncentiveRefusal, msg=state):
                 earning.copy({'earning_key': 'other:%s' % state, 'state': state})
 
-    def test_transition_table_has_no_way_out_of_a_final_state(self):
-        """Requirements: FR-SAP-0042."""
+    def test_a_final_state_never_moves_again(self):
+        """Requirements: FR-SAP-0042: through the engine, a final state refuses every further move."""
+        earning = self._earning()
         for final in ('reversed', 'reconciled', 'adjusted'):
             self.assertNotIn(final, TRANSITIONS)
+            self.env.cr.execute('UPDATE incentive_earning SET state = %s WHERE id = %s', (final, earning.id))
+            earning.invalidate_recordset()
+            for target in ('earned', 'approved', 'held'):
+                with self.assertRaises(IncentiveRefusal, msg='%s -> %s' % (final, target)):
+                    context.engine_ledger(earning).write({'state': target})
+
+    def test_the_engine_cannot_rewrite_what_the_earning_stored(self):
+        """Requirements: BR-SAP-0001: the engine context moves the state only, never an amount or a base."""
+        earning = self._earning()
+        for values in ({'amount': 1.0}, {'eligible_base': 1.0}, {'rate': 1.0}, {'conversion_rate': 2.0},
+                       {'employee_id': self.ben.id}, {'hold_ids': []}):
+            with self.assertRaises(IncentiveRefusal, msg=str(values)) as caught:
+                context.engine_ledger(earning).write(values)
+            self.assertEqual(caught.exception.code, 'ledger_immutable')
+        self.assertEqual(earning.amount, 10.0)
+
+    def test_a_credit_cannot_be_edited(self):
+        """Requirements: BR-SAP-0001: the snapshot the earnings were built on stays."""
+        credit = self._earning().credit_id
+        with self.assertRaises(IncentiveRefusal) as caught:
+            context.engine_ledger(credit).write({'share_percent': 50.0})
+        self.assertEqual(caught.exception.code, 'ledger_immutable')
 
     def test_earnings_and_credits_cannot_be_deleted(self):
         """Requirements: BR-SAP-0001."""
@@ -93,6 +117,13 @@ class TestLedgerRules(M2Common):
         with self.assertRaises(UserError):
             earning.with_user(self.cashier_user).export_data(['amount'])
         self.assertEqual(earning.with_user(self.adm).export_data(['amount'])['datas'], [[10.0]])
+
+    def test_another_holder_of_the_export_right_is_refused(self):
+        """Requirements: UX-SAP-003 native actions: Odoo's global export right alone does not open the ledger."""
+        earning = self._earning()
+        self.sup.group_ids = [Command.link(self.env.ref('base.group_allow_export').id)]
+        with self.assertRaises(AccessError):
+            earning.with_user(self.sup).export_data(['amount'])
 
     def test_empty_list_says_what_creates_earnings(self):
         """Requirements: UX-SAP-003 empty path."""

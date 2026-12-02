@@ -1,7 +1,8 @@
 from odoo import api, fields, models
+from odoo.exceptions import AccessError
 
 from odoo.addons.sales_and_pos_commission_first_end_to_end_slice.services.base.exceptions import IncentiveRefusal
-from odoo.addons.sales_and_pos_commission_first_end_to_end_slice.services.engine import context, handlers  # noqa: F401  (handlers register at import)
+from odoo.addons.sales_and_pos_commission_first_end_to_end_slice.services.engine import handlers  # noqa: F401  (handlers register at import)
 
 # state -> the states an earning may move to (FR-SAP-0042); a state missing here is final
 TRANSITIONS = {
@@ -14,8 +15,13 @@ TRANSITIONS = {
 }
 # an earning is created in one of these; every later state is reached by a move
 START_STATES = ('estimated', 'pending', 'earned', 'held')
-# the only columns a write may touch without the engine's context
-MOVABLE_FIELDS = {'state', 'hold_ids'}
+# the only column a write may touch, for the engine as for anyone else; statements add theirs later
+MOVABLE_FIELDS = {'state'}
+# the groups that may export the ledger: administrators, finance reviewers and detail viewers
+EXPORT_GROUPS = (
+    'sales_and_pos_commission_first_end_to_end_slice.group_incentive_admin',
+    'sales_and_pos_commission_first_end_to_end_slice.group_incentive_reviewer',
+    'sales_and_pos_commission_first_end_to_end_slice.group_incentive_detail_viewer')
 
 
 class IncentiveEarning(models.Model):
@@ -102,7 +108,7 @@ class IncentiveEarning(models.Model):
 
         Requirements: BR-SAP-0001, FR-SAP-0042
         """
-        if not context.is_engine(self.env) and set(vals) - MOVABLE_FIELDS:
+        if set(vals) - MOVABLE_FIELDS:
             raise IncentiveRefusal(
                 self.env._('An earning cannot be edited: ask for an adjustment instead.'), 'ledger_immutable')
         new_state = vals.get('state')
@@ -117,6 +123,15 @@ class IncentiveEarning(models.Model):
             # a move is final the moment it is made: whoever reads the table next (a job, a report) sees it
             self.flush_recordset(['state'])
         return result
+
+    def export_data(self, fields_to_export):
+        """Export earnings only for administrators, reviewers and detail viewers, whatever else the user may export.
+
+        Screen check UX-SAP-003: export limited to the allowed roles.
+        """
+        if not any(self.env.user.has_group(group) for group in EXPORT_GROUPS):
+            raise AccessError(self.env._('Only administrators, reviewers and detail viewers can export earnings.'))
+        return super().export_data(fields_to_export)
 
     def unlink(self):
         """Refuse to delete an earning, for everyone.
